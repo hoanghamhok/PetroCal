@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: petrocal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: petrocal
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["petrodata:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U petrocal"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  petrodata:
