@@ -1,0 +1,63 @@
+import { test, expect } from "@playwright/test";
+for (const width of [1366, 390])
+  test("Hành trình PetroCal " + width, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto("/");
+    const btn = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const field = (name: string) => page.getByLabel(name, { exact: true });
+    const cost = page.locator(".result strong");
+    await expect(cost).toBeVisible();
+    await expect(page.locator(".quote")).toHaveCount(3);
+    const normal = await field("Giá nhiên liệu").inputValue();
+    await field("Giá nhiên liệu").fill("20000");
+    await field("Quãng đường").fill("100");
+    await expect(cost).toHaveText("36.400 ₫");
+    await btn("Khứ hồi").click();
+    await expect(cost).toHaveText("72.800 ₫");
+    await btn("Chia tiền").click();
+    await btn("Tăng").click();
+    await page.getByText("Người lái tham gia chia tiền").click();
+    await expect(page.locator(".sharetext")).toContainText("Người 2: 36.400 ₫");
+    await btn("Đóng").click();
+    await page.locator(".modes button").last().click();
+    await field("Ngân sách").fill("36400");
+    await expect(cost).toHaveText("100 km");
+    await btn("Khôi phục").click();
+    await expect(field("Giá nhiên liệu")).toHaveValue(normal);
+    await btn("Ô tô").click();
+    await page.locator(".form button.control").click();
+    await field("Tìm kiếm xe").fill("fadil");
+    await page.locator(".vehicle-row").first().click();
+    await expect(field("Mức tiêu hao")).toHaveValue("5,85");
+    await page.locator(".location").click();
+    await btn("Tỉnh / Thành phố").click();
+    await page.getByPlaceholder("Tìm tỉnh, thành phố…").fill("an giang");
+    await page.getByRole("option", { name: /An Giang/ }).click();
+    await btn("Áp dụng").click();
+    await expect(page.locator(".priceTitle")).toContainText("Vùng 2");
+    await btn("Chế độ tối").click();
+    await page.reload();
+    await expect(btn("Chế độ sáng")).toBeVisible();
+    await expect(field("Mức tiêu hao")).toHaveValue("5,85");
+    await page.locator(".form button.control").click();
+    await btn("Nhập xe thủ công").click();
+    await field("Mức tiêu hao").fill("6,5");
+    await field("Giá nhiên liệu").fill("20000");
+    await field("Ngân sách").fill("130000");
+    await expect(cost).toHaveText("100 km");
+    await page.getByText("Tùy chọn nâng cao").click();
+    await page.getByText("Điều hòa").click();
+    await expect(cost).toHaveText("94,34 km");
+    await btn("Chọn trên bản đồ").click();
+    await expect(page.locator(".mapview")).toBeVisible({ timeout: 12000 });
+    await btn("Đóng").click();
+    await btn("Đặt lại").click();
+    await expect(field("Quãng đường")).toHaveValue("50");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    expect(errors).toEqual([]);
+  });
