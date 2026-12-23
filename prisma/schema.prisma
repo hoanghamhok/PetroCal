@@ -1,0 +1,36 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Vehicle {
+  id       String  @id
+  kind     String
+  brand    String
+  model    String
+  version  String?
+  year     Int?
+  cc       Float?
+  tank     Float?
+  fuel     String
+  combined Float?
+  urban    Float?
+  extra    Float?
+  source   String
+  checked  String
+
+  @@index([brand, model])
+}
+
+model PricePeriod {
+  day      String   @id
+  checked  DateTime @updatedAt
+  source   String
+  official String?
+  rates    Json
+}
