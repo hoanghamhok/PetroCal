@@ -11,37 +11,44 @@ const aliases: Record<string, string[]> = {
 };
 
 export function buildIndex(vehicles: Vehicle[]) {
-  return vehicles
-    .map((vehicle) => {
-      const brand = normalize(vehicle.brand);
-      const model = normalize(vehicle.model.replaceAll("α", "alpha"));
-      const version = normalize(vehicle.version || "");
-      const keys = Object.keys(aliases)
-        .filter((k) => model.startsWith(k) || brand === k)
-        .flatMap((k) =>
-          aliases[k].map(
-            (a) => a + (brand === k ? model : model.slice(k.length)) + version,
-          ),
-        );
-      return {
-        vehicle,
-        brand,
-        model,
-        version,
-        keys,
-        full: brand + model + version,
-      };
-    })
-    .sort(
-      (a, b) =>
-        priority(b.vehicle) - priority(a.vehicle) ||
-        (b.vehicle.year || 0) - (a.vehicle.year || 0) ||
-        a.full.localeCompare(b.full),
-    );
+  return (
+    vehicles
+      // Malformed legacy listings with year 0 carry truncated trim names.
+      .filter(
+        (v) => v.year === null || (Number.isInteger(v.year) && v.year > 0),
+      )
+      .map((vehicle) => {
+        const brand = normalize(vehicle.brand);
+        const model = normalize(vehicle.model.replaceAll("α", "alpha"));
+        const version = normalize(vehicle.version || "");
+        const keys = Object.keys(aliases)
+          .filter((k) => model.startsWith(k) || brand === k)
+          .flatMap((k) =>
+            aliases[k].map(
+              (a) =>
+                a + (brand === k ? model : model.slice(k.length)) + version,
+            ),
+          );
+        return {
+          vehicle,
+          brand,
+          model,
+          version,
+          keys,
+          full: brand + model + version,
+        };
+      })
+      .sort(
+        (a, b) =>
+          priority(b.vehicle) - priority(a.vehicle) ||
+          (b.vehicle.year || 0) - (a.vehicle.year || 0) ||
+          a.full.localeCompare(b.full),
+      )
+  );
 }
 
 function priority(v: Vehicle) {
-  if (v.combined === null) return 0;
+  if (v.combined === null) return v.cc === null ? -1 : 0;
   if (v.id.startsWith("vr-")) return 1;
   return /^(bb|vb|vc)-/.test(v.id) ? 2 : 3;
 }
@@ -70,7 +77,9 @@ export function searchVehicles(
     terms.includes("peugeot") || brand === "Peugeot"
       ? terms.indexOf("2008")
       : -1;
-  const yr = terms.findIndex((t, i) => i !== modelNumber && /^20\d\d$/.test(t));
+  const yr = terms.findIndex(
+    (t, i) => i !== modelNumber && /^(?:199\d|20\d\d)$/.test(t),
+  );
   const explicitYear = terms[yr];
   const words = terms.filter((_, i) => i !== yr);
   const phrase = words.join("");
@@ -104,6 +113,7 @@ export function searchVehicles(
         score = 2;
       else continue;
       if (v.combined !== null) score += 3;
+      else if (v.cc !== null) score += 1;
     }
     results.push({ vehicle: v, score });
   }

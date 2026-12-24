@@ -7,6 +7,46 @@ import { bundledVehicles } from "../lib/vehicles";
 const rows = bundledVehicles();
 const index = rows.then(buildIndex);
 
+test("Xe đời sâu có thể tìm theo năm, tách năm ra mắt khỏi đời xe", async () => {
+  const all = await index;
+  for (const q of ["Dream 1997", "1997 Dream"]) {
+    const v = searchVehicles(all, "bike", q).vehicles[0];
+    assert.equal(v.model, "Super Dream");
+    assert.equal(vehicleYear(v), "Ra mắt 1997");
+    assert.equal(v.cc, 97);
+    assert.equal(v.combined, null);
+  }
+  assert.equal(searchVehicles(all, "bike", "1999 Sirius").vehicles[0].cc, 105);
+  assert.equal(searchVehicles(all, "car", "Camry 1990").vehicles[0].cc, 1998);
+  assert.equal(searchVehicles(all, "car", "1990 Camry", "", "1991").total, 0);
+});
+
+test("Không sao chép số liệu giữa các phiên bản cùng dung tích", async () => {
+  const cars = searchVehicles(await index, "car", "Morning 2005").vehicles;
+  const get = (version: string) => cars.find((v) => v.version === version)!;
+  assert.equal(get("Van 1.0 AT").combined, 6.45);
+  assert.equal(get("Van 1.0 MT").combined, 5.46);
+  assert.equal(get("LX 1.0 MT").combined, null);
+  assert.equal(get("LX 1.0 MT").tank, 35);
+  assert.ok(cars.every((v) => v.cc === 999));
+  const items = await rows;
+  for (const id of ["vr-1640", "vr-1641"])
+    assert.equal(items.find((v) => v.id === id)?.brand, "Honda");
+  const vision = items.find((v) => v.id === "vr-2229")!;
+  assert.equal(vision.cc, 109.5);
+  assert.equal(vision.combined, 1.85);
+  assert.ok(vision.source.includes("/Attachments/2229/"));
+  const prado = items.find(
+    (v) =>
+      v.id.startsWith("ad-") &&
+      v.model === "Prado" &&
+      v.year === 2016 &&
+      v.version === "TXL 2.7L",
+  )!;
+  assert.equal(vehicleYear(prado), "2016");
+  assert.equal(prado.combined, 11.4);
+});
+
 test("Có dữ liệu từ 2006, định danh duy nhất và nguồn đi kèm", async () => {
   const data = await rows;
   assert.equal(new Set(data.map((v) => v.id)).size, data.length);
