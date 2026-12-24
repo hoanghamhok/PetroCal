@@ -3,10 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/start-local-db.mjs",
     "dev": "next dev",
     "build": "prisma generate && next build --webpack",
     "start": "next start",
     "test": "tsx --test tests/*.test.ts",
+    "train": "tsx scripts/train.ts",
+    "train:check": "tsx scripts/train.ts --check",
     "lint": "eslint .",
     "seed": "tsx prisma/seed.ts",
     "sync": "tsx scripts/sync.ts",

@@ -352,7 +352,7 @@ export function Catalogue({
                   {fmt(v.combined, 3)} <small>L/100 km</small>
                 </span>
               ) : (
-                <small>Tự nhập</small>
+                <small>Đo / nhập</small>
               )}
             </span>
           </button>
@@ -373,8 +373,8 @@ export function Catalogue({
         )}
       </div>
       <p className="note">
-        Chạm để chọn xe. Với xe ghi “Tự nhập”, hãy điền mức tiêu hao sau khi
-        chọn.
+        Chạm để chọn xe. Với xe thiếu thông số, bạn có thể đo qua lần đổ đầy
+        bình hoặc nhập L/100 km.
       </p>
       <Button
         variant="outline"

@@ -70,11 +70,15 @@ import {
 } from "./dialogs";
 import { Choice } from "./ui/choice";
 import { Button } from "./ui/button";
+import { RateTools } from "./rate-tools";
+import { referenceBand } from "@/lib/engine";
+import models from "@/models/engine.json";
 const MapPanel = dynamic(() => import("./map"), {
   ssr: false,
   loading: () => <p>Đang tải bản đồ…</p>,
 });
 const headings = {
+  consumption: "Đo và ước lượng tiêu hao",
   vehicle: "Tra cứu xe",
   region: "Khu vực đổ xăng",
   prices: "Giá xăng dầu",
@@ -94,6 +98,9 @@ function Decimal({
   onChange: (n: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const displayed = value
+    ? String(Number(value.toFixed(3))).replace(".", ",")
+    : "";
   return (
     <input
       inputMode="decimal"
@@ -103,10 +110,10 @@ function Decimal({
       }}
       aria-label={label}
       placeholder="Nhập số"
-      value={draft ?? (value ? String(value).replace(".", ",") : "")}
+      value={draft ?? displayed}
       onFocus={(e) => {
         e.currentTarget.select();
-        setDraft(value ? String(value).replace(".", ",") : "");
+        setDraft(displayed);
       }}
       onBlur={() => setDraft(null)}
       onChange={(e) => {
@@ -261,6 +268,25 @@ export default function Home({
   const price = o.price ?? listed,
     rate = o.rate ?? baseRate(v, o.road) ?? undefined;
   const result = calculate(o, v, listed);
+  const measured = o.rate !== null && o.rateSource === "measured";
+  const reference = o.rate !== null && o.rateSource === "reference";
+  const rateInfo = measured
+    ? "Mức đo thực tế, không nhân thêm hệ số"
+    : reference
+      ? "Tham khảo theo động cơ " + fmt(o.engineCc ?? 0) + " cc"
+      : "";
+  const band =
+    reference && result
+      ? referenceBand(
+          o.reverse ? result.km : result.total,
+          bike ? models.bike : models.car,
+        )
+      : null;
+  const interval = band
+    ? o.reverse
+      ? fmt(band.low) + " – " + fmt(band.high) + " km"
+      : money(band.low) + " – " + money(band.high)
+    : "";
   const total = result
     ? o.reverse
       ? fmt(result.km) + " km"
@@ -279,12 +305,17 @@ export default function Home({
       o.fuel +
       " · " +
       money(price!) +
-      "/lít"
+      "/lít" +
+      (rateInfo ? "\n" + rateInfo : "") +
+      (interval ? "\nKhoảng tham khảo " + interval : "")
     : "";
   function choose(kind: Options["kind"], vehicle?: Vehicle) {
     setPicked(vehicle ?? null);
     let savedRate = null;
-    if (vehicle?.combined === null) {
+    if (
+      vehicle &&
+      (vehicle.combined === null || vehicle.id.startsWith("ad-"))
+    ) {
       try {
         const n = Number(localStorage.getItem("petrocal-rate-" + vehicle.id));
         if (n > 0 && n <= 100) savedRate = n;
@@ -298,6 +329,8 @@ export default function Home({
       kind,
       name: "",
       rate: savedRate,
+      rateSource: "manual",
+      engineCc: undefined,
       price: changeFuel ? null : o.price,
       fuel: changeFuel
         ? (board.rates.find((r) => r.name.startsWith("DO") === diesel)?.name ??
@@ -358,7 +391,7 @@ export default function Home({
     </>
   );
   return (
-    <div id="home">
+    <div id="home" inert={!ready} aria-busy={!ready}>
       <header>
         <div className="wrap navbar">
           <button className="brand" onClick={() => goto("home")}>
@@ -548,9 +581,19 @@ export default function Home({
               <div>
                 <div className="label">
                   Mức tiêu hao{" "}
-                  {v?.combined && o.rate !== null && (
-                    <button className="link" onClick={() => set("rate", null)}>
-                      Mặc định
+                  {v && o.rate !== null && (
+                    <button
+                      className="link"
+                      onClick={() => {
+                        set("rate", null);
+                        set("rateSource", "manual");
+                        set("engineCc", undefined);
+                        try {
+                          localStorage.removeItem("petrocal-rate-" + v.id);
+                        } catch {}
+                      }}
+                    >
+                      {v.combined ? "Mặc định" : "Xóa"}
                     </button>
                   )}
                 </div>
@@ -560,7 +603,12 @@ export default function Home({
                     value={rate}
                     onChange={(n) => {
                       set("rate", n);
-                      if (v?.combined === null) {
+                      set("rateSource", "manual");
+                      set("engineCc", undefined);
+                      if (
+                        v &&
+                        (v.combined === null || v.id.startsWith("ad-"))
+                      ) {
                         try {
                           const key = "petrocal-rate-" + v.id;
                           if (n > 0 && n <= 100)
@@ -575,11 +623,41 @@ export default function Home({
                 </div>
               </div>
             </div>
-            {v?.combined === null && (
-              <p className="note" role="status">
-                {rate
-                  ? "Đang dùng mức tiêu hao bạn nhập cho xe này."
-                  : "Xe này chưa có số liệu tiêu hao. Nhập L/100 km để tính chi phí."}
+            {v && (
+              <div className="rate-tools">
+                {v.id.startsWith("press-") && o.rate === null && (
+                  <p className="note">
+                    Mức hãng công bố khi giới thiệu xe. Nguồn chưa nêu rõ chu
+                    trình thử.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => open("consumption")}
+                >
+                  <Gauge size={16} />
+                  {v.combined
+                    ? "Đo tiêu hao thực tế"
+                    : "Đo hoặc ước lượng tiêu hao"}
+                  <ChevronRight size={15} />
+                </button>
+                {rateInfo ? (
+                  <p className="note" role="status">
+                    {rateInfo}.{" "}
+                    {reference ? "Mức này chưa tính độ mòn của xe." : ""}
+                  </p>
+                ) : !v.combined && !rate ? (
+                  <p className="note" role="status">
+                    Chưa có thông số. Nhập L/100 km hoặc dùng công cụ đo.
+                  </p>
+                ) : null}
+              </div>
+            )}
+            {o.rate !== null && !rateInfo && (
+              <p className="note">
+                Mức nhập tay đã bao gồm tình trạng xe. Các hệ số chuyến đi khác
+                vẫn áp dụng.
               </p>
             )}
             {!v && (
@@ -825,8 +903,9 @@ export default function Home({
                 />
               </div>
               <p className="note">
-                Giờ cao điểm gợi ý mức đông xe. Các hệ số là giả định ước tính,
-                có thể khác thực tế.
+                {measured
+                  ? "Bạn đang dùng mức đo thực tế. Các tùy chọn trên không thay đổi mức tiêu hao."
+                  : "Giờ cao điểm gợi ý mức đông xe. Các hệ số là giả định ước tính, có thể khác thực tế."}
               </p>
             </details>
           </section>
@@ -852,6 +931,19 @@ export default function Home({
                   </button>
                 </div>
                 <strong aria-live="polite">{total}</strong>
+                {interval && (
+                  <p className="rate-range">
+                    Khoảng tham khảo <b>{interval}</b>
+                  </p>
+                )}
+                {rateInfo && (
+                  <p className="note">
+                    {rateInfo}
+                    {interval
+                      ? ". Khoảng trên chỉ xét sai số mô hình theo dung tích."
+                      : ""}
+                  </p>
+                )}
                 {result ? (
                   <>
                     <div className="stats">
@@ -875,10 +967,10 @@ export default function Home({
                             <Repeat2 />
                             Một chiều nếu quay về<b>{fmt(result.km / 2)} km</b>
                           </div>
-                          {traffic.map((s, i) => (
-                            <div key={s}>
-                              {s}
-                              <b>{fmt(result.scenarios[i])} km</b>
+                          {result.scenarios.map((km, i) => (
+                            <div key={i}>
+                              {traffic[i]}
+                              <b>{fmt(km)} km</b>
                             </div>
                           ))}
                         </>
@@ -981,6 +1073,22 @@ export default function Home({
       </button>
       {panel && (
         <Modal heading={headings[panel]} close={close} wide={panel === "map"}>
+          {panel === "consumption" && v && (
+            <RateTools
+              vehicle={v}
+              selectedCc={o.engineCc}
+              usingMeasured={measured}
+              apply={(rate, source, cc) => {
+                set("rate", rate);
+                set("rateSource", rate === null ? "manual" : source);
+                set("engineCc", cc);
+                try {
+                  localStorage.removeItem("petrocal-rate-" + v.id);
+                } catch {}
+                close();
+              }}
+            />
+          )}
           {panel === "prices" && (
             <PriceList board={board} zone={o.zone} choose={zone} />
           )}
@@ -1031,11 +1139,24 @@ export default function Home({
               </p>
               {result && (
                 <>
-                  <p>
-                    Mức cơ sở {fmt(result.base, 3)} L/100 km. Hệ số ước tính lần
-                    lượt cho giao thông, địa hình, tải, tình trạng xe, cách lái
-                    và điều hòa.
-                  </p>
+                  {measured ? (
+                    <p>
+                      Mức đo bằng tổng số lít đã đổ chia cho tổng quãng đường
+                      rồi nhân 100. Không áp dụng thêm hệ số.
+                    </p>
+                  ) : (
+                    <p>
+                      Mức cơ sở {fmt(result.base, 3)} L/100 km. Hệ số ước tính
+                      lần lượt cho giao thông, địa hình, tải, tình trạng xe,
+                      cách lái và điều hòa.
+                    </p>
+                  )}
+                  {reference && (
+                    <p>
+                      {rateInfo}. Dự đoán từ mức công bố của nhóm xe xăng, chưa
+                      kiểm chứng với xe thực tế của bạn.
+                    </p>
+                  )}
                   <p className="sharetext">
                     {fmt(result.base, 3)} ×{" "}
                     {Object.values(result.factors)

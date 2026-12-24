@@ -604,6 +604,65 @@ input[type="checkbox"] {
   line-height: 1.65;
   color: var(--dim);
 }
+.rate-tools {
+  margin: -8px 0;
+  display: grid;
+  justify-items: start;
+}
+.rate-tools button {
+  min-height: 36px;
+  color: var(--deep);
+  text-align: left;
+}
+.rate-tools p {
+  margin-bottom: 6px;
+}
+.rate-range {
+  font-size: 13px;
+  color: var(--deep);
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+.rate-summary {
+  display: grid;
+  gap: 5px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--tint);
+  font-size: 13px;
+  color: var(--deep);
+}
+.rate-summary b {
+  font-size: 24px;
+  letter-spacing: -0.6px;
+}
+.fill-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fill-fields input.standalone {
+  margin-top: 6px;
+  padding: 0 9px;
+}
+.fill-log {
+  max-height: 150px;
+  overflow: auto;
+  margin: 12px 0;
+}
+.fill-log > div {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+  font-size: 13px;
+}
+@media (max-width: 400px) {
+  .fill-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fill-fields label:last-child {
+    grid-column: 1/-1;
+  }
+}
 footer {
   padding: 36px 0;
   text-align: center;
