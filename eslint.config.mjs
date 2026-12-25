@@ -8,6 +8,8 @@ const config = [
       ".tmp/**",
       ".pg/**",
       ".next/**",
+      ".venv/**",
+      "data/**",
       "next-env.d.ts",
       "playwright-report/**",
     ],

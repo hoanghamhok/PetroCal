@@ -11,3 +11,9 @@ node_modules/
 test-results/
 playwright-report/
 next-env.d.ts
+
+# Python and data pipeline
+/.venv/
+/data/
+__pycache__/
+.pytest_cache/
