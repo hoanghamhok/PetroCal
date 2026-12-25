@@ -12,5 +12,20 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  warehouse:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: warehouse
+      # Optional here so the app database still starts without it.
+      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:-}
+      POSTGRES_DB: warehouse
+    ports: ["127.0.0.1:55433:5432"]
+    volumes: ["warehousedata:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U warehouse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 volumes:
   petrodata:
+  warehousedata:
