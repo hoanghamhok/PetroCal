@@ -3,7 +3,7 @@
 Mục tiêu là mở rộng PetroCal từ ứng dụng tính tiền xăng thành **nền tảng dữ liệu và AI về chi phí đi xe**, đủ để nộp các vị trí fresher–junior Data Engineer, Generative AI và ML Engineer.
 
 - **Thời gian:** 7 tuần, khoảng 30–35 giờ/tuần.
-- **Ngoài phạm vi:** Computer Vision, sẽ làm thành project riêng.
+- **Ngoài phạm vi 7 tuần:** Computer Vision, Kubernetes chuyên sâu, fine-tune LLM. Có bài học riêng ở phần Mở rộng của trang học; Computer Vision sẽ làm thành project riêng.
 - **Trạng thái:** đây là kế hoạch. Các lệnh và đoạn mã bên dưới chưa được chạy thử trong repo.
 
 ## Mục lục
@@ -51,7 +51,7 @@ Dữ liệu xe của PetroCal chỉ có khoảng 17 nghìn dòng, không cần �
 | **1** | Crawler giá xăng, lưu HTML gốc, làm sạch, nạp PostgreSQL | Git, Python, pandas, bash, SQL, ETL | Chạy hai lần không trùng dữ liệu, có test | |
 | **2** | dbt staging và marts, Airflow DAG có retry | ELT, data warehouse, Airflow, chất lượng dữ liệu | DAG tự chạy, dữ liệu sai thì báo lỗi | |
 | **3** | PySpark, tối ưu index, phân quyền, CI | Spark batch, data lake, tối ưu SQL, governance | Có số đo trước và sau tối ưu | Data Engineer cơ bản |
-| **4** | Streaming (3 ngày), AWS (3 ngày) | Structured Streaming, S3, IAM, Athena, Glue | Tắt job rồi bật lại không mất hay trùng dữ liệu | Data Engineer có Spark |
+| **4** | Streaming từ file (2 ngày), Kafka (1 ngày), AWS (3 ngày) | Structured Streaming, Kafka, S3, IAM, Athena, Glue | Tắt job rồi bật lại không mất hay trùng dữ liệu | Data Engineer có Spark |
 | **5** | FastAPI, tool calling, RAG | LLM, prompt, embedding, vector database | Trả lời đúng chi phí, có trích nguồn | |
 | **6** | LangGraph, đánh giá, deploy | LangChain, LangGraph, Docker | Có link demo và điểm đánh giá | Generative AI |
 | **7** | XGBoost, MLflow, API, kiểm tra drift | Feature engineering, tuning, serving, MLOps | Thắng baseline trên dữ liệu tháng sau | ML Engineer |
@@ -177,16 +177,22 @@ Dùng đường dẫn file làm `snapshot_id` và nạp bằng `ON CONFLICT DO N
 - Khi nào PostgreSQL không dùng index?
 - Vì sao dùng Parquet thay cho CSV?
 
-### Tuần 4: Streaming và AWS
+### Tuần 4: Streaming, Kafka và AWS
 
-**Ngày 1–3: Structured Streaming**
+**Ngày 1–2: Structured Streaming từ file**
 
 1. Viết script chia chuyến đi thành nhiều file nhỏ và thả dần vào một thư mục. Đây là luồng **mô phỏng**, cần ghi rõ trong CV.
 2. Dữ liệu không có mã chuyến, nên tạo khóa bằng hash của các cột chính.
 3. Đọc bằng `readStream`, thêm watermark, loại trùng, tổng hợp theo cửa sổ 15 phút và lưu checkpoint.
 4. Tắt job giữa chừng rồi bật lại, kiểm tra có mất hoặc trùng dữ liệu không.
 
-**Ngày 4–6: AWS**
+**Ngày 3: Kafka**
+
+1. Chạy một broker Kafka bằng Docker, tạo topic có 3 partition.
+2. Viết producer gửi chuyến đi vào topic; giải thích vì sao chọn khóa đó.
+3. Đổi nguồn của job streaming từ thư mục file sang Kafka. Tắt giữa chừng, bật lại, so tổng với kết quả batch.
+
+**Ngày 4–6: AWS** (ngày 4: S3 và IAM, ngày 5: Athena, ngày 6: Glue)
 
 1. Đặt cảnh báo ngân sách, bật MFA, không dùng tài khoản root hằng ngày.
 2. Tạo S3 bucket chặn truy cập công khai; chỉ cấp quyền IAM trên bucket đó.
@@ -199,6 +205,7 @@ Dùng đường dẫn file làm `snapshot_id` và nạp bằng `ON CONFLICT DO N
 - Watermark và checkpoint khác nhau thế nào?
 - Dữ liệu đến muộn hơn watermark thì sao?
 - Data lake khác data warehouse ra sao?
+- Kafka đảm bảo thứ tự ở mức nào, consumer group và offset dùng để làm gì?
 - IAM role khác IAM user thế nào?
 
 ### Tuần 5: Tool calling và RAG
@@ -264,6 +271,7 @@ Câu hỏi mẫu: *"Air Blade 2019 đi 300 km hết bao nhiêu tiền?"*
 | ETL/ELT, data lake, data warehouse | 1–3 | Có thực hành |
 | Airflow | 2 | Có thực hành |
 | Spark batch và Structured Streaming | 3–4 | Có thực hành, luồng là mô phỏng |
+| Kafka | 4 | Một ngày thực hành, một broker trên máy |
 | S3, IAM, Athena, Glue | 4 | Một ví dụ cho mỗi dịch vụ |
 | MWAA | 4 | Chỉ ở mức khái niệm |
 | Data governance, bảo mật | 3 | Cơ bản |
@@ -276,7 +284,7 @@ Câu hỏi mẫu: *"Air Blade 2019 đi 300 km hết bao nhiêu tiền?"*
 | LLM, prompt engineering, tool calling | 5 |
 | RAG, embedding, vector database | 5 |
 | LangChain, LangGraph | 6 |
-| LoRA, QLoRA | Không làm, chỉ học khi JD yêu cầu |
+| LoRA, QLoRA | Ngoài 7 tuần, học ở phần Mở rộng |
 
 ### ML Engineer
 
@@ -314,16 +322,16 @@ Mỗi tuần làm đủ bốn bước, chưa qua bước 4 thì chưa sang tuầ
 
 Lịch gần như không có thời gian dự phòng. Cắt theo thứ tự:
 
-1. Báo cáo drift và train lại tự động
-2. Glue
+1. Glue
+2. Báo cáo drift và train lại tự động
 3. LangGraph
-4. Streaming
+4. Kafka, rồi đến streaming
 
 **Không cắt** SQL, Airflow, dbt, Spark batch, tool calling, RAG và phần đánh giá.
 
 Nếu chỉ có khoảng 15 giờ/tuần, làm tuần 1–3 và 5–6 trước, mỗi tuần kéo thành hai (khoảng 10 tuần).
 
-**Chưa cần thêm:** Kafka, Kubernetes, fine-tune LLM, multi-agent, dashboard.
+**Chưa cần thêm vào project:** Kubernetes, fine-tune LLM, multi-agent, dashboard.
 
 ## 8. Lưu ý khi công khai project
 
