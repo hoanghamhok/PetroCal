@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Lint, tests and dbt build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check . && ruff format --check .
+      - run: cp .env.example .env
+      # Dùng đúng image và cách khởi tạo role như trên máy.
+      - run: docker compose up -d --wait warehouse
+      # Có cả dbt build từ dữ liệu mẫu tới marts, xem tests/test_warehouse.py.
+      - run: pytest
+
+  airflow:
+    name: Airflow DAGs import
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose --profile airflow build airflow
+      - run: >-
+          docker run --rm -e AIRFLOW__CORE__LOAD_EXAMPLES=false
+          -v "$PWD/dags:/opt/airflow/dags:ro" -v "$PWD/pipelines:/opt/petrocal/pipelines:ro"
+          -v "$PWD/tests/check_dags.py:/tmp/check_dags.py:ro"
+          petrocal-airflow python /tmp/check_dags.py
+
+  spark:
+    name: Spark tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose --profile spark build spark
+      - run: docker compose run --rm --no-deps --entrypoint pytest spark -p no:cacheprovider spark/test_spark.py
+
+  web:
+    name: Web app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test
