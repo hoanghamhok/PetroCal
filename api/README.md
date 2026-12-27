@@ -8,6 +8,7 @@ Viết bằng FastAPI, đọc [kho dữ liệu](../warehouse/README.md) bằng r
 | `GET /prices?province=Nghệ An` | Giá xăng dầu đang áp dụng ở một tỉnh |
 | `GET /cost?vehicle=air blade 2019&km=300` | Số lít và số tiền của một chuyến đi |
 | `POST /chat` | Hỏi [trợ lý AI](../assistant/README.md) |
+| `GET /predict?pickup=161&dropoff=132&at=2026-10-15T17:30` | [Thời gian của một chuyến taxi](../ml/README.md) ở New York |
 
 ## Chạy
 

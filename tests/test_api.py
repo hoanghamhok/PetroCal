@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.data import key
-from api.main import app, graph
+from api.main import app, graph, registry
 from assistant.agent import Answer, Step
 from pipelines.config import connect
 
@@ -105,3 +105,35 @@ def test_chat_says_so_when_the_model_is_down(client, monkeypatch):
     for _ in range(3):
         res = client.post("/chat", json={"question": "Giá xăng?"})
         assert (res.status_code, res.json()["detail"]) == (503, "Trợ lý chưa sẵn sàng")
+
+
+def test_predict_uses_new_york_time(client, monkeypatch):
+    class Model:
+        names = {161: "Midtown Center, Manhattan", 132: "JFK Airport, Queens"}
+        info = {"version": "v1", "mae": 3.5}
+
+        def minutes(self, pickup, dropoff, at):
+            return 48.26 if str(at) == "2026-10-15T17:30:00" else 0
+
+    monkeypatch.setattr(registry, "current", Model)
+    query = {"pickup": 161, "dropoff": 132}
+    expected = {
+        "pickup": "Midtown Center, Manhattan",
+        "dropoff": "JFK Airport, Queens",
+        "at": "2026-10-15 17:30",
+        "minutes": 48.3,
+        "typical_error": 3.5,
+        "model": "v1",
+    }
+    assert client.get("/predict", params=query | {"at": "2026-10-15T17:30"}).json() == expected
+    assert client.get("/predict", params=query | {"at": "2026-10-15T21:30Z"}).json() == expected
+    assert (
+        client.get("/predict", params=query | {"pickup": 264, "at": "2026-10-15"}).status_code
+        == 422
+    )
+
+
+def test_predict_without_a_model(client, monkeypatch):
+    monkeypatch.setattr(registry, "current", lambda: None)
+    query = {"pickup": 161, "dropoff": 132, "at": "2026-10-15T17:30"}
+    assert client.get("/predict", params=query).status_code == 503

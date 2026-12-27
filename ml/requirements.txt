@@ -1,0 +1,8 @@
+# Để huấn luyện. API chỉ cần numpy và xgboost-cpu để dự đoán.
+-r ../pipelines/requirements.txt
+mlflow==3.19.0
+numpy==2.5.5
+pyarrow==26.0.1
+pyshp==3.2.0
+scikit-learn==1.10.0
+xgboost-cpu==3.5.0

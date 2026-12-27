@@ -63,6 +63,7 @@ services:
       - ./dags:/opt/airflow/dags:ro
       - ./pipelines:/opt/petrocal/pipelines:ro
       - ./warehouse:/opt/petrocal/warehouse:ro
+      - ./ml:/opt/petrocal/ml:ro
       - ./data:/opt/petrocal/data
     depends_on:
       warehouse: {condition: service_healthy}
@@ -88,6 +89,7 @@ services:
       LLM_MODEL: ${LLM_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
       EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
     extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./data/models:/app/data/models:ro"]
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       warehouse: {condition: service_healthy}

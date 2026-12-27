@@ -1,4 +1,6 @@
 -r ../pipelines/requirements.txt
 fastapi==0.169.0
 httpx==0.29.0
+numpy==2.5.5
 uvicorn==0.58.0
+xgboost-cpu==3.5.0

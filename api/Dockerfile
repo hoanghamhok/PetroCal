@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r assistant/requirements.txt
 COPY pipelines pipelines
 COPY api api
 COPY assistant assistant
+COPY ml ml
 
 USER nobody
 EXPOSE 8000

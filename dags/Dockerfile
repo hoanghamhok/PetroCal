@@ -11,6 +11,11 @@ RUN pip install --no-cache-dir "apache-airflow==${AIRFLOW_VERSION}" \
 COPY warehouse/requirements.txt /tmp/dbt.txt
 RUN python -m venv /home/airflow/dbt && /home/airflow/dbt/bin/pip install --no-cache-dir -r /tmp/dbt.txt
 
+# Thư viện học máy cũng ở riêng.
+COPY pipelines/requirements.txt /tmp/pipelines/
+COPY ml/requirements.txt /tmp/ml/
+RUN python -m venv /home/airflow/ml && /home/airflow/ml/bin/pip install --no-cache-dir -r /tmp/ml/requirements.txt
+
 ENV PYTHONPATH=/opt/petrocal \
     DBT_PROJECT_DIR=/opt/petrocal/warehouse \
     DBT_PROFILES_DIR=/opt/petrocal/warehouse \

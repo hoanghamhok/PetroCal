@@ -2,10 +2,13 @@
 
 import logging
 from collections.abc import Iterator
+from datetime import datetime
 from threading import BoundedSemaphore
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 import httpx
+import numpy as np
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query
 from openai import OpenAIError
@@ -15,6 +18,7 @@ from api import data
 from api.cost import Road, Traffic
 from api.trips import cost_of_trip
 from assistant import graph
+from ml import registry
 from pipelines.config import connect
 
 app = FastAPI(title="PetroCal", description="Xe, giá xăng dầu, chi phí chuyến đi và trợ lý AI.")
@@ -83,6 +87,27 @@ def cost(
         )
     except LookupError as error:
         raise HTTPException(404, str(error)) from None
+
+
+Zone = Annotated[int, Query(ge=1, le=263, description="Mã khu vực taxi của New York")]
+
+
+@app.get("/predict")
+def predict(pickup: Zone, dropoff: Zone, at: datetime) -> dict:
+    """Số phút dự đoán của một chuyến taxi, tính theo giờ New York."""
+    model = registry.current()
+    if not model:
+        raise HTTPException(503, "Chưa có mô hình, hãy chạy python -m ml.train")
+    local = at.astimezone(ZoneInfo("America/New_York")) if at.tzinfo else at
+    minutes = model.minutes(pickup, dropoff, np.datetime64(local.replace(tzinfo=None), "s"))
+    return {
+        "pickup": model.names[pickup],
+        "dropoff": model.names[dropoff],
+        "at": f"{local:%Y-%m-%d %H:%M}",
+        "minutes": round(minutes, 1),
+        "typical_error": model.info["mae"],
+        "model": model.info["version"],
+    }
 
 
 class Question(BaseModel):
