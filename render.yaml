@@ -1,0 +1,34 @@
+# Chạy PetroCal bằng gói miễn phí của Render. Các bước nằm ở docs/deploy.md.
+# Giá trị có sync: false là khóa và địa chỉ riêng, Render hỏi khi tạo chứ không lưu trong file này.
+services:
+  - type: web
+    name: petrocal
+    runtime: node
+    plan: free
+    region: singapore
+    # Render đặt NODE_ENV=production nên phải nói rõ là cần cả công cụ để build.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    envVars:
+      - {key: NODE_VERSION, value: "22"}
+      - {key: DATABASE_URL, sync: false}
+      - {key: ASSISTANT_URL, sync: false}
+      - {key: VIETMAP_API_KEY, sync: false}
+
+  - type: web
+    name: petrocal-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: api/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - {key: PORT, value: 8000}
+      - {key: WAREHOUSE_HOST, sync: false}
+      - {key: WAREHOUSE_PORT, value: 5432}
+      - {key: WAREHOUSE_DB, value: neondb}
+      - {key: MART_READER_PASSWORD, sync: false}
+      - {key: LLM_BASE_URL, sync: false}
+      - {key: LLM_API_KEY, sync: false}
+      - {key: LLM_MODEL, sync: false}
+      - {key: EMBED_MODEL, sync: false}

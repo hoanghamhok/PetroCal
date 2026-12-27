@@ -1,6 +1,50 @@
 # PetroCal
 
+[![CI](https://github.com/hoanghamhok/PetroCal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hoanghamhok/PetroCal/actions/workflows/ci.yml)
+
 Ứng dụng tiếng Việt để tính chi phí đi xe, suy ra số km từ ngân sách và chia tiền. Dùng Next.js App Router, TypeScript, Tailwind CSS, thành phần Button theo shadcn/ui, Radix Dialog, Lucide, React Hook Form, Zod, Prisma và PostgreSQL. Font Be Vietnam Pro được phục vụ cục bộ.
+
+## Nền tảng dữ liệu và AI
+
+Phía sau ứng dụng là một hệ thống thu thập giá xăng dầu, dựng kho dữ liệu, xử lý dữ liệu lớn, trả lời câu hỏi bằng AI và dự đoán thời gian chuyến đi. Tất cả chạy trên một máy, không dùng dịch vụ trả phí.
+
+```mermaid
+flowchart LR
+  price[Giá xăng dầu, danh mục xe] --> raw
+  doc[Thông tư đăng kiểm, thông báo giá] --> rag
+  taxi[11,6 triệu chuyến taxi] --> spark[Spark] --> parquet[Parquet] --> model[XGBoost]
+  taxi --> kafka[Kafka] --> stream[Spark streaming] --> raw
+  subgraph pg [PostgreSQL + pgvector]
+    raw --> dbt[dbt] --> marts
+    rag[đoạn văn và vector]
+  end
+  marts --> api[FastAPI + LangGraph]
+  rag --> api
+  model --> api
+  llm[Qwen3 chạy trên máy] <--> api
+  api --> app[Ứng dụng Next.js]
+```
+
+| Phần | Làm gì | Kết quả đo được |
+|---|---|---|
+| [Thu thập](pipelines/README.md) | Tải giá mỗi ngày, giữ HTML gốc, nạp vào PostgreSQL | Chạy lại không sinh dữ liệu trùng |
+| [Kho dữ liệu](warehouse/README.md) | dbt dựng fact và dimension, Airflow chạy theo lịch | Index đưa một truy vấn trên 4,1 triệu dòng từ 67 ms xuống 1 ms |
+| [Spark](spark/README.md) | Làm sạch 11,6 triệu chuyến taxi New York | Tối ưu join và ghi file: từ 51–60 giây xuống 16–19 giây |
+| [Kafka và streaming](spark/README.md#streaming) | Đếm chuyến theo từng khung 15 phút | Giết job giữa chừng rồi chạy tiếp, cả 8.647 ô vẫn khớp |
+| [API](api/README.md) | Tìm xe, xem giá, tính tiền, dự đoán | Cùng công thức với ứng dụng, có bộ đáp án chung để kiểm tra |
+| [Trợ lý AI](assistant/README.md) | Trả lời kèm nguồn, không đủ thông tin thì từ chối | Đúng 25/30 câu mới, 5 câu còn lại từ chối, không câu nào khẳng định sai |
+| [Dự đoán thời gian](ml/README.md) | XGBoost, tự học lại mỗi tháng | Sai trung bình 3,9 phút, cách đoán bằng trung vị sai 5,0 phút |
+
+<img src="docs/assistant.png" alt="Trợ lý trả lời ba câu hỏi trong ứng dụng, có nguồn và số trang" width="420">
+
+Bắt đầu từ [phần thu thập](pipelines/README.md). Ứng dụng vẫn chạy được một mình, khi đó mục **Hỏi trợ lý** bị ẩn.
+
+**Giới hạn**
+
+- Luồng Kafka phát lại dữ liệu cũ như thể đang xảy ra, không phải nguồn thời gian thực.
+- Dữ liệu taxi New York dùng để làm việc với dữ liệu lớn, không tham gia tính tiền xăng.
+- Trợ lý cần [Ollama](https://ollama.com) và GPU. Một câu hỏi về tài liệu mất 8–14 giây.
+- Chưa có bản chạy thử trên mạng. Xem [cách đưa lên mạng miễn phí](docs/deploy.md).
 
 ## Khởi động
 
@@ -65,3 +109,12 @@ npm run test:e2e
 ```
 
 Kiểm thử trình duyệt cần ứng dụng đang chạy, có bảng giá và Microsoft Edge. Dùng biến `TEST_URL` để đổi URL và `BROWSER_CHANNEL` để chọn trình duyệt Chromium khác. Kiểm thử công thức, phân vùng, định dạng bảng giá và phân tích GeoJSON không yêu cầu khóa API.
+
+Phần dữ liệu và AI kiểm tra riêng, cần container `warehouse` đang chạy:
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m pytest
+```
+
+[GitHub Actions](.github/workflows/ci.yml) chạy lại tất cả sau mỗi lần đẩy code, trừ kiểm thử trình duyệt và các bài chấm cần mô hình AI.
