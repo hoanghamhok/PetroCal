@@ -9,18 +9,19 @@
 Phía sau ứng dụng là một hệ thống thu thập giá xăng dầu, dựng kho dữ liệu, xử lý dữ liệu lớn, trả lời câu hỏi bằng AI và dự đoán thời gian chuyến đi. Tất cả chạy trên một máy, không dùng dịch vụ trả phí.
 
 ```mermaid
-flowchart LR
-  price[Giá xăng dầu, danh mục xe] --> raw
-  doc[Thông tư đăng kiểm, thông báo giá] --> rag
-  taxi[11,6 triệu chuyến taxi] --> spark[Spark] --> parquet[Parquet] --> model[XGBoost]
-  taxi --> kafka[Kafka] --> stream[Spark streaming] --> raw
+flowchart TB
+  price[Giá xăng dầu<br>và danh mục xe] --> raw
+  doc[Thông tư đăng kiểm<br>và thông báo giá] --> rag
+  taxi[11,6 triệu<br>chuyến taxi] --> spark[Spark]
+  taxi --> kafka[Kafka và<br>Spark streaming] --> raw
   subgraph pg [PostgreSQL + pgvector]
-    raw --> dbt[dbt] --> marts
-    rag[đoạn văn và vector]
+    raw[Dữ liệu gốc] -- dbt --> marts[Bảng phân tích]
+    rag[Đoạn văn và vector]
   end
-  marts --> api[FastAPI + LangGraph]
+  spark --> model[Mô hình XGBoost]
+  marts --> api
   rag --> api
-  model --> api
+  model --> api[FastAPI và LangGraph]
   llm[Qwen3 chạy trên máy] <--> api
   api --> app[Ứng dụng Next.js]
 ```
