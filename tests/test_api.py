@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.data import key
-from api.main import agent, app
+from api.main import app, graph
 from assistant.agent import Answer, Step
 from pipelines.config import connect
 
@@ -85,7 +85,7 @@ def test_chat_returns_the_answer_with_its_sources(client, monkeypatch):
     source = {"title": "Thông tư 30", "url": "https://example.vn", "section": "Điều 5", "page": 6}
     steps = [Step("search_documents", {"question": "Tem?"}, [])]
     answer = Answer("Dán ở kính.", steps=steps, sources=[source], seconds=1.234)
-    monkeypatch.setattr(agent, "ask", lambda conn, question: answer)
+    monkeypatch.setattr(graph, "ask", lambda conn, question: answer)
     assert client.post("/chat", json={"question": "Tem dán ở đâu?"}).json() == {
         "answer": "Dán ở kính.",
         "refused": False,
@@ -100,7 +100,7 @@ def test_chat_says_so_when_the_model_is_down(client, monkeypatch):
     def fail(*_):
         raise httpx.ConnectError("refused")
 
-    monkeypatch.setattr(agent, "ask", fail)
+    monkeypatch.setattr(graph, "ask", fail)
     # Lỗi nhiều lần cũng không được giữ mất chỗ của người hỏi sau.
     for _ in range(3):
         res = client.post("/chat", json={"question": "Giá xăng?"})

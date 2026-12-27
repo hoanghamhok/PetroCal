@@ -72,6 +72,31 @@ services:
       start_period: 180s
       retries: 10
 
+  # API và trợ lý AI. Mô hình ngôn ngữ chạy bằng Ollama ở máy ngoài, vì trong Docker khó dùng GPU.
+  api:
+    profiles: ["api"]
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: petrocal-api
+    environment:
+      WAREHOUSE_HOST: warehouse
+      WAREHOUSE_PORT: "5432"
+      MART_READER_PASSWORD: ${MART_READER_PASSWORD:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      warehouse: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://127.0.0.1:8000/health').raise_for_status()"]
+      interval: 10s
+      start_period: 30s
+      retries: 5
+
   # Chạy từng job rồi thoát: docker compose run --rm spark spark/batch.py
   spark:
     profiles: ["spark"]

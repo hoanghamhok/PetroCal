@@ -17,7 +17,13 @@ Kho dữ liệu phải có sẵn, xem [pipelines](../pipelines/README.md) và [w
 .\.venv\Scripts\python.exe -m uvicorn api.main:app --port 8000
 ```
 
-Mở [tài liệu API](http://localhost:8000/docs) để gọi thử.
+Hoặc trong Docker:
+
+```powershell
+docker compose --profile api up -d --build --wait api
+```
+
+Mở [tài liệu API](http://localhost:8000/docs) để gọi thử. Để ứng dụng web có mục **Hỏi trợ lý**, đặt `ASSISTANT_URL=http://127.0.0.1:8000` trong `.env` rồi khởi động lại.
 
 ## Một công thức, hai ngôn ngữ
 
@@ -25,6 +31,6 @@ Mở [tài liệu API](http://localhost:8000/docs) để gọi thử.
 
 ## Giới hạn
 
-- Chưa có đăng nhập. Cổng chỉ mở cho máy này.
+- Chưa có đăng nhập. Cổng chỉ mở cho máy này. Ứng dụng web gọi API từ phía máy chủ và giới hạn 20 câu hỏi mỗi phút.
 - Mỗi yêu cầu mở một kết nối PostgreSQL mới. Đủ cho một máy, nhiều người dùng thì cần connection pool.
 - Trợ lý trả lời cùng lúc tối đa hai câu vì chỉ có một GPU. Câu thứ ba chờ 30 giây rồi báo bận.

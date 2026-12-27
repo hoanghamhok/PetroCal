@@ -18,6 +18,7 @@ export default async function Page() {
       vehicles={list.length ? list : vehicles}
       initial={board}
       maps={!!process.env.VIETMAP_API_KEY}
+      assistant={!!process.env.ASSISTANT_URL}
     />
   );
 }

@@ -8,12 +8,13 @@ from typing import Annotated, Literal
 import httpx
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query
+from openai import OpenAIError
 from pydantic import BaseModel, Field
 
 from api import data
 from api.cost import Road, Traffic
 from api.trips import cost_of_trip
-from assistant import agent
+from assistant import graph
 from pipelines.config import connect
 
 app = FastAPI(title="PetroCal", description="Xe, giá xăng dầu, chi phí chuyến đi và trợ lý AI.")
@@ -94,8 +95,8 @@ def chat(conn: Warehouse, body: Question) -> dict:
     if not SLOTS.acquire(timeout=30):
         raise HTTPException(503, "Trợ lý đang bận, bạn thử lại sau ít phút")
     try:
-        answer = agent.ask(conn, body.question)
-    except httpx.HTTPError:
+        answer = graph.ask(conn, body.question)
+    except (httpx.HTTPError, OpenAIError):
         log.exception("Không gọi được mô hình ngôn ngữ")
         raise HTTPException(503, "Trợ lý chưa sẵn sàng") from None
     finally:

@@ -68,6 +68,7 @@ import {
   Region,
   Sharing,
 } from "./dialogs";
+import { Assistant, type Turn } from "./assistant";
 import { Choice } from "./ui/choice";
 import { Button } from "./ui/button";
 import { RateTools } from "./rate-tools";
@@ -83,6 +84,7 @@ const headings = {
   region: "Khu vực đổ xăng",
   prices: "Giá xăng dầu",
   map: "Bản đồ hành trình",
+  assistant: "Hỏi trợ lý",
   split: "Chia tiền xăng",
   share: "Chia sẻ kết quả",
   help: "Cách tính chi phí",
@@ -156,10 +158,12 @@ export default function Home({
   vehicles,
   initial,
   maps,
+  assistant,
 }: {
   vehicles: Vehicle[];
   initial: Board;
   maps: boolean;
+  assistant: boolean;
 }) {
   const [board, setBoard] = useState(initial),
     [dark, setDark] = useState(false),
@@ -167,6 +171,7 @@ export default function Home({
     [active, setActive] = useState("home");
   const [atResult, setAtResult] = useState(false);
   const [picked, setPicked] = useState<Vehicle | null>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
   useEffect(() => {
     const target = document.getElementById("result");
     if (!target) return;
@@ -370,6 +375,7 @@ export default function Home({
         "Tra cứu xe",
         "Giá xăng dầu",
         "Bản đồ",
+        ...(assistant ? ["Hỏi trợ lý"] : []),
       ].map((n, i) => (
         <button
           key={n}
@@ -382,7 +388,9 @@ export default function Home({
           onClick={() =>
             i < 2
               ? goto(i ? "calculator" : "home")
-              : open((["vehicle", "prices", "map"] as const)[i - 2])
+              : open(
+                  (["vehicle", "prices", "map", "assistant"] as const)[i - 2],
+                )
           }
         >
           {n}
@@ -1115,6 +1123,9 @@ export default function Home({
           {panel === "share" && <Sharing text={summary} />}
           {panel === "split" && result && (
             <Divide total={result.total} summary={summary} />
+          )}
+          {panel === "assistant" && (
+            <Assistant turns={turns} update={setTurns} />
           )}
           {panel === "map" && (
             <MapPanel

@@ -176,6 +176,6 @@ def test_search_returns_the_closest_passage_with_its_page(warehouse, monkeypatch
 
 def test_question_sets_do_not_overlap():
     """Câu đã dùng để sửa prompt mà lại nằm trong bộ để thi thì điểm thi không còn ý nghĩa."""
-    sets = [[q["question"] for q in load(f"{name}.json")] for name in ("dev", "questions")]
-    assert [len(questions) for questions in sets] == [36, 50]
-    assert len({question for questions in sets for question in questions}) == 86
+    sets = [[q["question"] for q in load(f"{name}.json")] for name in ("dev", "questions", "fresh")]
+    assert [len(questions) for questions in sets] == [36, 50, 30]
+    assert len({question for questions in sets for question in questions}) == 116

@@ -831,6 +831,59 @@ footer {
   line-height: 1.85;
   overflow-wrap: anywhere;
 }
+.chat {
+  display: grid;
+  gap: 14px;
+}
+.chat-turns {
+  max-height: min(52dvh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.chat-turn {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 18px;
+}
+.chat-question {
+  justify-self: end;
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px;
+  background: var(--tint);
+}
+.chat-answer {
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.chat-sources {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+  font-size: 13px;
+  white-space: normal;
+}
+.chat-sources a {
+  color: var(--deep);
+  font-weight: 600;
+}
+.chat-sources svg {
+  display: inline;
+  width: 13px;
+  height: 13px;
+}
+.chat-sources small {
+  display: block;
+  color: var(--dim);
+}
+.chat-form {
+  display: flex;
+  gap: 8px;
+}
 .mapview {
   height: clamp(230px, 38vh, 390px);
   border-radius: 14px;

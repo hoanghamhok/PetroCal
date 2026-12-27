@@ -1,13 +1,16 @@
 # Trợ lý hỏi đáp
 
+![Trợ lý trả lời ba câu hỏi trong ứng dụng](../docs/assistant.png)
+
 Trả lời bằng tiếng Việt về tiền xăng của chuyến đi, giá xăng dầu, mức tiêu hao của xe, quy định đăng kiểm và các kỳ điều hành giá. Mọi câu trả lời kèm nguồn. Không đủ thông tin thì từ chối.
 
 Mô hình `qwen3:4b` chạy bằng [Ollama](https://ollama.com) ngay trên máy (GTX 1660 Ti, 6 GB), không tốn phí và câu hỏi không gửi ra ngoài.
 
 ```text
-câu hỏi ─► LLM chọn công cụ ─► code chạy công cụ ─► LLM trả lời, kèm nguồn
-             ▲                      │
-             └──────────────────────┘ lặp tới khi đủ dữ liệu
+                        ┌─► gọi một công cụ ─────┐
+câu hỏi ─► phân loại ───┤                        ├─► viết ─► kiểm tra ─► trả lời kèm nguồn
+                        └─► tìm 5 đoạn văn bản ──┘    ▲          │
+                                                      └─ sai ────┴─ vẫn sai ─► từ chối
 ```
 
 ## Chạy
@@ -16,10 +19,10 @@ câu hỏi ─► LLM chọn công cụ ─► code chạy công cụ ─► LLM
 ollama pull qwen3:4b-instruct-2507-q4_K_M
 ollama pull bge-m3
 .\.venv\Scripts\python.exe -m assistant.ingest
-.\.venv\Scripts\python.exe -m assistant.agent Air Blade 2019 đi 300 km hết bao nhiêu tiền?
+.\.venv\Scripts\python.exe -m assistant.graph Air Blade 2019 đi 300 km hết bao nhiêu tiền?
 ```
 
-`ingest` tải bốn văn bản trong [sources.json](sources.json) rồi nạp vào PostgreSQL, mất khoảng hai phút. [API](../api/README.md) có `POST /chat`.
+`ingest` tải bốn văn bản trong [sources.json](sources.json) rồi nạp vào PostgreSQL, mất khoảng hai phút. [API](../api/README.md) có `POST /chat`, và ứng dụng web có mục **Hỏi trợ lý**.
 
 Muốn dùng dịch vụ khác thì điền `LLM_*` và `EMBED_MODEL` trong `.env`, miễn là dịch vụ đó có API kiểu OpenAI và embedding 1024 chiều. Phần này mới chỉ thử với Ollama.
 
@@ -41,3 +44,39 @@ Tỷ lệ câu hỏi có đoạn đúng nằm trong 5 đoạn tìm được:
 | e5-small | 16 | 11 |
 | bge-m3 | 19 | 13 |
 | bge-m3, chia bảng theo nhóm xe và bổ sung từ của luật | **20** | **15** |
+
+## Vòng lặp tự viết và LangGraph
+
+[agent.py](agent.py) là vòng lặp tự viết: LLM tự quyết định gọi công cụ nào và lúc nào dừng. [graph.py](graph.py) viết lại bằng LangGraph, mỗi bước là một node nên không bước nào bị bỏ qua:
+
+- mỗi loại câu hỏi có đúng một công cụ;
+- tham số mà câu hỏi không nhắc tới bị bỏ đi, vì LLM từng tự thêm 4 người, 500 kg và bật điều hòa cho một chuyến về quê;
+- câu trích phải có thật trong văn bản, và mọi con số trong câu trả lời phải có trong dữ liệu. Sai thì viết lại một lần, vẫn sai thì từ chối.
+
+## Kết quả
+
+Chấm bằng [code](evals/run.py), không nhờ LLM chấm hộ. Đáp án về tiền và giá được tính lại từ kho dữ liệu lúc chấm.
+
+| | 30 câu mới: đúng | 30 câu mới: khẳng định sai | 50 câu: đúng | Thời gian: giữa / 95% |
+|---|---|---|---|---|
+| Vòng lặp tự viết | 19 | 7 | 36 | 4,7 / 12,6 giây |
+| LangGraph | **25** | **0** | **47** | 3,2 / 12,8 giây |
+
+- **Hai bộ câu hỏi.** Lần đầu chấm [50 câu](evals/questions.json), LangGraph đúng 39 và vòng lặp đúng 26. Code được sửa sau khi xem các lỗi đó, nên con số 47 hơi lạc quan. [30 câu mới](evals/fresh.json) viết sau khi đã chốt code và chỉ chấm một lần, nên đáng tin hơn.
+- **LangGraph sai thì từ chối.** Cả năm câu sai trong 30 câu mới đều là "Tôi không có thông tin". Vòng lặp tự viết thì khẳng định sai: bảo taxi 6 năm tuổi đăng kiểm 12 tháng một lần, trong khi quy định là 6 tháng.
+- **Biết sai ở bước nào.** Mỗi câu sai được ghi là do chọn công cụ, do tìm không ra đoạn đúng hay do LLM đọc sai. Trong 30 câu mới, hai câu tìm không ra đoạn đúng, một câu LLM đọc sai, một câu phân loại nhầm và một câu bị bước kiểm tra chặn vì LLM tự tính ra 965 đ thay vì 6.044 đ.
+- **Chi phí.** Mỗi câu dùng khoảng 1.600 token đọc và 140 token viết, chạy trên máy nên không tốn tiền.
+
+```powershell
+.\.venv\Scripts\python.exe -m assistant.evals.retrieval
+.\.venv\Scripts\python.exe -m assistant.evals.run --flow graph --file questions
+```
+
+Chạy lại hai lệnh này mỗi khi đổi prompt hoặc mô hình. Muốn sửa prompt thì dùng `--file dev`, để các bộ còn lại không bị "học thuộc".
+
+## Giới hạn
+
+- Câu hỏi về tài liệu thường mất 8–14 giây, vì GPU 6 GB phải đọc hơn 2.000 token.
+- Mô hình nhỏ vẫn có lúc đọc nhầm sang phiên bản xe bên cạnh.
+- Chỉ có một thông tư và ba thông báo giá. Hỏi về mức phạt hay phí đăng kiểm thì bị từ chối.
+- Mỗi câu được trả lời riêng, không nhớ câu trước.
