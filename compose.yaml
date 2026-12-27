@@ -86,11 +86,30 @@ services:
       WAREHOUSE_HOST: warehouse
       WAREHOUSE_PORT: "5432"
       RAW_WRITER_PASSWORD: ${RAW_WRITER_PASSWORD:-}
+      KAFKA_SERVERS: kafka:9092
     volumes:
       - ./pipelines:/opt/petrocal/pipelines:ro
       - ./spark:/opt/petrocal/spark:ro
       - ./data:/opt/petrocal/data
 
+  # Một broker, đủ để học. Production cần ít nhất ba broker để không mất dữ liệu khi một máy hỏng.
+  kafka:
+    profiles: ["kafka"]
+    image: apache/kafka:4.3.2
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9092"]
+      interval: 5s
+      retries: 20
 volumes:
   petrodata:
   warehousedata:

@@ -14,6 +14,10 @@ COLUMNS = {
     "total_amount": "total_amount",
 }
 
+# Các cột đủ để nhận ra một chuyến, vì dữ liệu không có mã chuyến.
+IDENTITY = ["vendor", "pickup_at", "dropoff_at", "pickup_zone", "dropoff_zone"]
+IDENTITY += ["distance_miles", "total_amount"]
+
 MINUTES = "timestampdiff(SECOND, pickup_at, dropoff_at) / 60"
 
 # Chuyến được giữ khi thỏa mọi điều kiện. Tên dùng để đếm số chuyến bị loại vì từng lý do.
@@ -48,11 +52,14 @@ def count_rejected(trips: DataFrame) -> dict[str, int]:
     return trips.agg(F.count("*").alias("tong"), *broken).first().asDict()
 
 
+def merge_repeats(trips: DataFrame) -> DataFrame:
+    """Khoảng 0,7% chuyến được nguồn ghi hai lần, bản sau thiếu số khách. Gộp lại thành một."""
+    return trips.groupBy("month", *IDENTITY).agg(F.max("passengers").alias("passengers"))
+
+
 def with_trip_id(trips: DataFrame) -> DataFrame:
-    """Dữ liệu không có mã chuyến, nên băm các cột chính thành khóa để loại trùng."""
-    fields = ["vendor", "pickup_at", "dropoff_at", "pickup_zone", "dropoff_zone"]
-    fields += ["distance_miles", "total_amount"]
-    return trips.withColumn("trip_id", F.sha2(F.concat_ws("|", *fields), 256))
+    """Băm các cột nhận dạng thành một khóa ngắn, dùng để loại trùng khi chạy streaming."""
+    return trips.withColumn("trip_id", F.sha2(F.concat_ws("|", *IDENTITY), 256))
 
 
 def by_window(trips: DataFrame) -> DataFrame:

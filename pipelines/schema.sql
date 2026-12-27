@@ -26,6 +26,15 @@ CREATE TABLE IF NOT EXISTS raw.vehicle (
   checked  date NOT NULL
 );
 
+-- Kết quả của job streaming: chuyến taxi mỗi 15 phút theo khu vực đón.
+CREATE TABLE IF NOT EXISTS raw.trip_window (
+  window_start timestamp,
+  pickup_zone  int,
+  trips        int NOT NULL,
+  revenue      numeric(12, 2) NOT NULL,
+  PRIMARY KEY (window_start, pickup_zone)
+);
+
 -- Một tháng chuyến taxi, dùng để đo hiệu quả của index (warehouse/tuning.py).
 CREATE TABLE IF NOT EXISTS raw.trip (
   pickup_at      timestamp NOT NULL,

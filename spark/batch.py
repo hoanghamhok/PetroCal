@@ -14,7 +14,7 @@ from pathlib import Path
 from pyspark.sql import DataFrame, Observation, SparkSession
 from pyspark.sql import functions as F
 
-from spark.trips import MINUTES, count_rejected, keep_valid, rename
+from spark.trips import MINUTES, count_rejected, keep_valid, merge_repeats, rename
 
 DATA = Path("data")
 
@@ -57,11 +57,13 @@ def main() -> None:
 
     spark = SparkSession.builder.appName(f"trips-{args.join}").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
+    # Mỗi task đọc ít hơn thì bước gộp chuyến trùng vừa bộ nhớ, không tràn 264 MB ra đĩa.
+    spark.conf.set("spark.sql.files.maxPartitionBytes", "32m")
     trips = read_months(spark, args.month)
     zones = spark.read.csv(f"{DATA}/raw/nyc/taxi_zone_lookup.csv", header=True, inferSchema=True)
     rejected = count_rejected(trips)
 
-    result = add_boroughs(keep_valid(trips), zones, args.join)
+    result = add_boroughs(merge_repeats(keep_valid(trips)), zones, args.join)
     result = result.withColumn("minutes", F.round(F.expr(MINUTES), 2))
     result.explain()
     # Đếm số dòng ngay lúc ghi, không phải đọc lại kết quả.

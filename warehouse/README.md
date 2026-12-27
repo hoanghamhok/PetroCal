@@ -58,11 +58,11 @@ Quyền được tạo trong [init](init) khi khởi tạo database, và có tes
 
 | Truy vấn | Trước | Sau khi thêm index | Trang 8 KB phải đọc |
 |---|---|---|---|
-| Một khu vực trong một ngày | 65 ms | **1 ms** | 34.288 → 847 |
-| Thời gian trung vị của một tuyến | 94 ms | **5 ms**, chỉ đọc index | 32.854 → 115 |
-| `date(pickup_at) = '2026-10-15'` | 85 ms | 84 ms, **không dùng index** | 34.234 → 34.234 |
-| Cùng điều kiện, viết thành khoảng thời gian | | **7 ms** | 286 |
-| `passengers = 1` | 134 ms | 139 ms, **không dùng index** | 34.234 → 34.234 |
+| Một khu vực trong một ngày | 67 ms | **1 ms** | 34.032 → 1.041 |
+| Thời gian trung vị của một tuyến | 93 ms | **5 ms**, chỉ đọc index | 33.266 → 114 |
+| `date(pickup_at) = '2026-10-15'` | 83 ms | 85 ms, **không dùng index** | 33.991 → 33.991 |
+| Cùng điều kiện, viết thành khoảng thời gian | | **7 ms**, chỉ đọc index | 285 trang của index |
+| `passengers = 1` | 131 ms | 138 ms, **không dùng index** | 33.991 → 33.991 |
 
 Hai trường hợp PostgreSQL bỏ qua index:
 
