@@ -63,5 +63,8 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint
+      # next-env.d.ts không nằm trên Git, phải tạo ra thì tsc mới hiểu các file ảnh.
+      - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm test
+      - run: npm run build
