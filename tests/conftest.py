@@ -19,7 +19,7 @@ def mart(tmp_path_factory):
     cars = vehicles()
     with temporary_warehouse():
         with connect() as conn:
-            brands = ["Honda", "Hyundai", "Peugeot", "Rolls-Royce"]
+            brands = ["Honda", "Hyundai", "Kia", "Mazda", "Peugeot", "Rolls-Royce", "Toyota"]
             load_vehicles(conn, cars[cars["brand"].isin(brands)])
             load_prices(conn, [save(folder, "2026-12-28/060000.html", html)], folder)
         result = dbt(folder, "build")

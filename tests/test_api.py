@@ -26,15 +26,38 @@ def test_finds_a_vehicle_however_it_is_typed(client, query):
     assert names(client, query)[0] == "Honda Air Blade JF633 2019"
 
 
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("Honda SH", "Honda SH 1"),  # không phải SCOOPY FASHION, Shadow hay SH Mode
+        ("Honda SH Mode", "Honda SH Mode"),
+        ("Toyota Innova", "Toyota Innova E"),
+        ("Innova Cross", "Toyota Innova Cross"),
+        ("Mazda CX3", "Mazda CX-3 "),
+        ("Vision đặc biệt 2025", "Honda Vision Đặc biệt 2025"),
+        # Các xe này chưa có mức tiêu hao, nhưng không được đổi sang xe khác.
+        ("Carnival", "Kia Carnival"),  # có Honda Monkey bản Carnival
+        ("Honda Win", "Honda Win"),  # có Africa Twin
+    ],
+)
+def test_does_not_mix_up_similar_names(client, query, expected):
+    assert names(client, query)[0].startswith(expected)
+
+
+def test_does_not_look_inside_a_word(client):
+    # "Africa Twin CRF1100" chứa cả "win" lẫn "100".
+    assert names(client, "Honda Win 100") == []
+
+
 def test_a_model_named_like_a_year_is_not_a_year(client):
     assert all(name.startswith("Peugeot 2008 ") for name in names(client, "Peugeot 2008"))
 
 
 def test_python_and_sql_build_the_same_search_key(client):
     with connect("mart_reader") as conn:
-        rows = conn.execute("SELECT name, search_key FROM marts.dim_vehicle").fetchall()
+        rows = conn.execute("SELECT name, search_key, name_words FROM marts.dim_vehicle").fetchall()
     assert len(rows) > 1000
-    assert [name for name, expected in rows if key(name) != expected] == []
+    assert [row for row in rows if not key(row[0]) == row[1] == row[2].replace(" ", "")] == []
 
 
 def test_prices_of_a_province(client):
