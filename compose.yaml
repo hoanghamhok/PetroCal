@@ -34,6 +34,41 @@ services:
       # Lần đầu phải tạo database, ổ đĩa chậm có thể mất vài phút.
       start_period: 180s
 
+  # Tất cả thành phần Airflow trong một container. Đủ cho một máy, không dùng cho production.
+  airflow:
+    profiles: ["airflow"]
+    build:
+      context: .
+      dockerfile: dags/Dockerfile
+    image: petrocal-airflow
+    command: standalone
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://warehouse:${WAREHOUSE_PASSWORD:-}@warehouse:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: "4"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # Không có trang đăng nhập. Chấp nhận được vì cổng chỉ mở cho máy này.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      AIRFLOW__API__WORKERS: "1"
+      WAREHOUSE_HOST: warehouse
+      WAREHOUSE_PORT: "5432"
+      RAW_WRITER_PASSWORD: ${RAW_WRITER_PASSWORD:-}
+      DBT_RUNNER_PASSWORD: ${DBT_RUNNER_PASSWORD:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./pipelines:/opt/petrocal/pipelines:ro
+      - ./warehouse:/opt/petrocal/warehouse:ro
+      - ./data:/opt/petrocal/data
+    depends_on:
+      warehouse: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      start_period: 180s
+      retries: 10
+
 volumes:
   petrodata:
   warehousedata:

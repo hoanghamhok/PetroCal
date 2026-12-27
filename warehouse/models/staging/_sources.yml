@@ -1,0 +1,12 @@
+sources:
+  - name: raw
+    tables:
+      - name: fuel_price
+        description: Mọi lần thu thập bảng giá WebGia, mỗi dòng là một sản phẩm ở một vùng.
+        config:
+          loaded_at_field: fetched_at
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 8, period: day}
+      - name: vehicle
+        description: Danh mục xe của ứng dụng, thay toàn bộ mỗi lần nạp.

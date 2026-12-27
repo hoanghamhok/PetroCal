@@ -1,0 +1,14 @@
+seeds:
+  - name: province_zone
+    description: >
+      Vùng giá của 34 tỉnh, thành theo danh mục địa bàn vùng 2 của Petrolimex từ 02/7/2026.
+      Cùng dữ liệu với lib/prices.ts của ứng dụng.
+    config:
+      column_types: {zone: text}
+    columns:
+      - name: province
+        data_tests: [unique, not_null]
+      - name: zone
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["1", "2", "mixed"]}

@@ -1,0 +1,11 @@
+# Chỉ đưa vào image những gì Python và Spark cần. Không đưa .env hay dữ liệu.
+*
+!api
+!assistant
+!ml
+!pipelines
+!spark
+!warehouse
+**/__pycache__
+warehouse/target
+warehouse/logs

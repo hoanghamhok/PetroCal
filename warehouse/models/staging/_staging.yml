@@ -1,0 +1,16 @@
+models:
+  - name: stg_fuel_price
+    description: Giá mới nhất của mỗi kỳ, sản phẩm và vùng.
+    columns:
+      - name: day
+        data_tests: [not_null]
+      - name: price
+        data_tests: [not_null]
+      - name: zone
+        data_tests:
+          - accepted_values:
+              arguments: {values: [1, 2], quote: false}
+  - name: stg_vehicle
+    columns:
+      - name: vehicle_id
+        data_tests: [unique, not_null]
