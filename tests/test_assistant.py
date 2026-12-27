@@ -43,7 +43,7 @@ def test_llm_reads_numbers_computed_by_code(mart, monkeypatch):
     assert answer.text == "Xong"
     result = json.loads(seen[1][-1]["content"])
     assert result["tổng tiền"] == "106.863 đ"
-    assert result["nhiên liệu"] == "5,97 lít E5 RON 92-II"
+    assert result["số lít cả chuyến"] == "5,97 lít E5 RON 92-II"
     # Người dùng xem được nguồn của mức tiêu hao và giá.
     assert [source["title"] for source in answer.sources] == [
         "Honda Air Blade JF633 2019",

@@ -82,27 +82,23 @@ def day(value) -> str:
 
 
 def find_vehicle(conn: psycopg.Connection, args: FindVehicle) -> Result:
-    cars = find_vehicles(conn, args.query, args.fuel, limit=3)
-    if not cars:
+    # Chỉ đưa một xe. Có thêm các bản khác thì mô hình nhỏ có lúc đọc nhầm sang bản bên cạnh.
+    found = find_vehicles(conn, args.query, args.fuel, limit=1)
+    if not found:
         raise LookupError(f"Không tìm thấy xe “{args.query}”")
+    car = found[0]
     fields = {
         "tiêu hao kết hợp": ("combined_rate", " lít/100 km", 2),
         "tiêu hao trong đô thị": ("urban_rate", " lít/100 km", 2),
         "tiêu hao ngoài đô thị": ("extra_rate", " lít/100 km", 2),
         "dung tích động cơ": ("engine_cc", " cc", 1),
     }
-    content = [
-        {"xe": car["name"], "nhiên liệu": car["fuel"]}
-        | {
-            name: number(car[column], digits) + unit
-            for name, (column, unit, digits) in fields.items()
-            if car[column] is not None
-        }
-        for car in cars
-    ]
-    best, *others = content
-    sources = [{"title": car["name"], "url": car["source"]} for car in cars]
-    return Result({"xe khớp nhất": best, "các bản khác": others}, sources)
+    content = {"xe": car["name"], "nhiên liệu": car["fuel"]} | {
+        name: number(car[column], digits) + unit
+        for name, (column, unit, digits) in fields.items()
+        if car[column] is not None
+    }
+    return Result(content, [{"title": car["name"], "url": car["source"]}])
 
 
 def fuel_price(conn: psycopg.Connection, args: FuelPrice) -> Result:
@@ -127,7 +123,8 @@ def trip_cost(conn: psycopg.Connection, args: TripCost) -> Result:
         "xe": trip["vehicle"],
         "quãng đường": f"{number(trip['km'], 1)} km",
         "mức tiêu hao": f"{number(trip['actual_rate'], 2)} lít/100 km",
-        "nhiên liệu": f"{number(trip['liters'], 2)} lít {trip['product']}",
+        # Phải nói rõ là cả chuyến. Chỉ ghi "nhiên liệu" thì LLM có lúc đọc thành "mỗi 100 km".
+        "số lít cả chuyến": f"{number(trip['liters'], 2)} lít {trip['product']}",
         "giá": f"{number(trip['price'])} đ/lít ở {trip['province']}, từ {day(trip['price_day'])}",
         "tổng tiền": f"{number(trip['total'])} đ",
     }

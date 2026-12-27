@@ -4,7 +4,7 @@ import pytest
 
 from assistant import graph
 from assistant.agent import REFUSAL
-from assistant.checks import find_quote, keep_mentioned, numbers, unknown_numbers
+from assistant.checks import find_quote, keep_mentioned, numbers, unknown_numbers, wrong_rate
 from assistant.graph import NOT_FOUND, Route
 from assistant.tools import Result
 
@@ -57,6 +57,7 @@ def test_right_numbers_are_sent(play):
     [
         ("Hết 106.863 đ, tức khoảng 110.000 đ.", "Số 110000 không có trong dữ liệu"),
         ("Xe đi được 300 km.", "Phải nói tổng tiền là 106.863 đ"),
+        ("Tốn 5,97 lít mỗi 100 km, hết 106.863 đ.", "5,97 lít không phải là mức tiêu hao"),
     ],
 )
 def test_wrong_answer_is_sent_back_once(play, draft, reason):
@@ -158,3 +159,19 @@ def test_a_quote_cannot_mix_two_rows_of_a_table():
     source, part = find_quote(mixed.replace("06", "12"), [table])
     assert (source, unknown_numbers("12 tháng", [part])) == (0, "")
     assert unknown_numbers("6 tháng", [part])
+
+
+@pytest.mark.parametrize(
+    ("answer", "wrong"),
+    [
+        ("Tiêu hao 0,44 lít E5 RON 92-II mỗi 100 km", True),
+        ("Tiêu hao 0,44 lít/100 km", True),
+        ("Tiêu hao 1,82 lít xăng trên 100 km", False),
+        ("Đi 24 km hết 0,44 lít (1,82 lít/100 km)", False),
+        ("Hết 0,44 lít với mức 1,82 lít/100 km", False),
+        ("Hết 0,44 lít cho 24 km", False),
+    ],
+)
+def test_the_trip_total_is_not_the_consumption(answer, wrong):
+    source = '"mức tiêu hao": "1,82 lít/100 km", "số lít cả chuyến": "0,44 lít E5 RON 92-II"'
+    assert bool(wrong_rate(answer, source)) == wrong

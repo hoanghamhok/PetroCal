@@ -53,18 +53,21 @@ Tỷ lệ câu hỏi có đoạn đúng nằm trong 5 đoạn tìm được:
 - tham số mà câu hỏi không nhắc tới bị bỏ đi, vì LLM từng tự thêm 4 người, 500 kg và bật điều hòa cho một chuyến về quê;
 - câu trích phải có thật trong văn bản, và mọi con số trong câu trả lời phải có trong dữ liệu. Sai thì viết lại một lần, vẫn sai thì từ chối.
 
+Hỏi tiền xăng của một xe chưa có mức tiêu hao thì trợ lý nói rõ như vậy, không lấy một xe tên gần giống để tính thay.
+
 ## Kết quả
 
 Chấm bằng [code](evals/run.py), không nhờ LLM chấm hộ. Đáp án về tiền và giá được tính lại từ kho dữ liệu lúc chấm.
 
 | | 30 câu mới: đúng | 30 câu mới: khẳng định sai | 50 câu: đúng | Thời gian: giữa / 95% |
 |---|---|---|---|---|
-| Vòng lặp tự viết | 19 | 7 | 36 | 4,7 / 12,6 giây |
-| LangGraph | **25** | **0** | **47** | 3,2 / 12,8 giây |
+| Vòng lặp tự viết | 20 | 6 | 38 | 4,2 / 13,6 giây |
+| LangGraph | **26** | **0** | **49** | 3,5 / 13,4 giây |
 
-- **Hai bộ câu hỏi.** Lần đầu chấm [50 câu](evals/questions.json), LangGraph đúng 39 và vòng lặp đúng 26. Code được sửa sau khi xem các lỗi đó, nên con số 47 hơi lạc quan. [30 câu mới](evals/fresh.json) viết sau khi đã chốt code và chỉ chấm một lần, nên đáng tin hơn.
-- **LangGraph sai thì từ chối.** Cả năm câu sai trong 30 câu mới đều là "Tôi không có thông tin". Vòng lặp tự viết thì khẳng định sai: bảo taxi 6 năm tuổi đăng kiểm 12 tháng một lần, trong khi quy định là 6 tháng.
-- **Biết sai ở bước nào.** Mỗi câu sai được ghi là do chọn công cụ, do tìm không ra đoạn đúng hay do LLM đọc sai. Trong 30 câu mới, hai câu tìm không ra đoạn đúng, một câu LLM đọc sai, một câu phân loại nhầm và một câu bị bước kiểm tra chặn vì LLM tự tính ra 965 đ thay vì 6.044 đ.
+- **Hai bộ câu hỏi.** Lần đầu chấm [50 câu](evals/questions.json), LangGraph đúng 39 và vòng lặp đúng 26. Code được sửa sau khi xem các lỗi đó, nên con số 49 hơi lạc quan. [30 câu mới](evals/fresh.json) được viết sau khi sửa xong, và lần đầu chấm thì LangGraph đúng 25, vòng lặp đúng 19.
+- **Lỗi mà bộ chấm không thấy.** Dùng thử và đọc từng câu trả lời mới lộ ra hai lỗi. Trợ lý lấy số lít của cả chuyến làm mức tiêu hao "mỗi 100 km": tổng tiền vẫn đúng nên vẫn được điểm. Hỏi "Toyota Innova" thì nó tính cho Innova Cross, còn "Honda SH" thì ra Honda Scoopy Fashion vì "sh" nằm trong "fashion": đáp án mẫu dùng chung hàm tìm xe nên sai theo. Cả hai đã được sửa và có test, bảng trên là điểm sau khi sửa.
+- **LangGraph sai thì từ chối.** Cả bốn câu sai trong 30 câu mới đều là "Tôi không có thông tin". Vòng lặp tự viết thì khẳng định sai: bảo taxi 6 năm tuổi đăng kiểm 12 tháng một lần, trong khi quy định là 6 tháng.
+- **Biết sai ở bước nào.** Mỗi câu sai được ghi là do chọn công cụ, do tìm không ra đoạn đúng hay do LLM đọc sai. Trong 30 câu mới, hai câu tìm không ra đoạn đúng, một câu LLM đọc sai và một câu phân loại nhầm.
 - **Chi phí.** Mỗi câu dùng khoảng 1.600 token đọc và 140 token viết, chạy trên máy nên không tốn tiền.
 
 ```powershell
@@ -76,7 +79,7 @@ Chạy lại hai lệnh này mỗi khi đổi prompt hoặc mô hình. Muốn s�
 
 ## Giới hạn
 
-- Câu hỏi về tài liệu thường mất 8–14 giây, vì GPU 6 GB phải đọc hơn 2.000 token.
-- Mô hình nhỏ vẫn có lúc đọc nhầm sang phiên bản xe bên cạnh.
+- Câu hỏi về tài liệu thường mất 7–13 giây, vì GPU 6 GB phải đọc hơn 2.000 token.
+- Chỉ hỏi tên dòng xe, ví dụ "Honda SH", thì trợ lý tự chọn một phiên bản có số liệu và ghi rõ tên bản đó.
 - Chỉ có một thông tư và ba thông báo giá. Hỏi về mức phạt hay phí đăng kiểm thì bị từ chối.
 - Mỗi câu được trả lời riêng, không nhớ câu trước.

@@ -33,7 +33,7 @@ flowchart TB
 | [Spark](spark/README.md) | Làm sạch 11,6 triệu chuyến taxi New York | Tối ưu join và ghi file: từ 51–60 giây xuống 16–19 giây |
 | [Kafka và streaming](spark/README.md#streaming) | Đếm chuyến theo từng khung 15 phút | Giết job giữa chừng rồi chạy tiếp, cả 8.647 ô vẫn khớp |
 | [API](api/README.md) | Tìm xe, xem giá, tính tiền, dự đoán | Cùng công thức với ứng dụng, có bộ đáp án chung để kiểm tra |
-| [Trợ lý AI](assistant/README.md) | Trả lời kèm nguồn, không đủ thông tin thì từ chối | Đúng 25/30 câu mới, 5 câu còn lại từ chối, không câu nào khẳng định sai |
+| [Trợ lý AI](assistant/README.md) | Trả lời kèm nguồn, không đủ thông tin thì từ chối | Đúng 26/30 câu mới, 4 câu còn lại từ chối, không câu nào khẳng định sai |
 | [Dự đoán thời gian](ml/README.md) | XGBoost, tự học lại mỗi tháng | Sai trung bình 3,9 phút, cách đoán bằng trung vị sai 5,0 phút |
 
 <img src="docs/assistant.png" alt="Trợ lý trả lời ba câu hỏi trong ứng dụng, có nguồn và số trang" width="420">
@@ -44,7 +44,7 @@ Bắt đầu từ [phần thu thập](pipelines/README.md). Ứng dụng vẫn c
 
 - Luồng Kafka phát lại dữ liệu cũ như thể đang xảy ra, không phải nguồn thời gian thực.
 - Dữ liệu taxi New York dùng để làm việc với dữ liệu lớn, không tham gia tính tiền xăng.
-- Trợ lý cần [Ollama](https://ollama.com) và GPU. Một câu hỏi về tài liệu mất 8–14 giây.
+- Trợ lý cần [Ollama](https://ollama.com) và GPU. Một câu hỏi về tài liệu mất 7–13 giây.
 - Chưa có bản chạy thử trên mạng. Xem [cách đưa lên mạng miễn phí](docs/deploy.md).
 
 ## Khởi động

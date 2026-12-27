@@ -33,6 +33,19 @@ def unknown_numbers(answer: str, sources: list[str]) -> str:
     return f"Số {listed} không có trong dữ liệu." if invented else ""
 
 
+def rates(text: str) -> set[float]:
+    """Các số được nói là số lít trên 100 km: "1,82 lít/100 km", "7,6 lít xăng mỗi 100 km"."""
+    pattern = r"(\d+(?:[.,]\d+)*) ?lít(?:(?!lít)[^.,;\n]){0,30}?(?:/|mỗi|trên|cho) ?100 ?km"
+    return set().union(*map(numbers, re.findall(pattern, text, re.IGNORECASE)))
+
+
+def wrong_rate(answer: str, source: str) -> str:
+    """Bắt lỗi lấy số lít của cả chuyến làm mức tiêu hao: số có thật nhưng nói sai ý nghĩa."""
+    wrong = rates(answer) - rates(source)
+    listed = ", ".join(f"{value:.12g}".replace(".", ",") for value in sorted(wrong))
+    return f"{listed} lít không phải là mức tiêu hao trên 100 km." if wrong else ""
+
+
 def word_pairs(text: str) -> set[tuple[str, str]]:
     words = re.findall(r"\w+", text.lower())
     return set(zip(words, words[1:], strict=False))

@@ -31,6 +31,7 @@ from assistant.checks import (
     keep_mentioned,
     numbers,
     unknown_numbers,
+    wrong_rate,
 )
 from assistant.tools import Result, describe, run
 
@@ -200,6 +201,7 @@ def check(state: State) -> State:
         return {"refused": True}
     if state["kind"] != "tai_lieu":
         problem = unknown_numbers(draft, [data_of(state), question])
+        problem = problem or wrong_rate(draft, data_of(state))
         if state["kind"] == "chi_phi":
             total = state["result"].content["tổng tiền"]
             if not numbers(total) <= numbers(draft):
