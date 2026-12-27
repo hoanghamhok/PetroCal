@@ -1,5 +1,12 @@
+with named as (
+    select *, concat_ws(' ', brand, model, version, year) as name
+    from {{ ref('stg_vehicle') }}
+)
+
 select
     *,
-    concat_ws(' ', brand, model, version, year) as name,
-    coalesce(combined_rate, urban_rate, extra_rate) is not null as has_rate
-from {{ ref('stg_vehicle') }}
+    coalesce(combined_rate, urban_rate, extra_rate) is not null as has_rate,
+    {{ search_key('brand') }} as brand_key,
+    {{ search_key('model') }} as model_key,
+    {{ search_key('name') }} as search_key
+from named

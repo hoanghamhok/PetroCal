@@ -1,28 +1,28 @@
-import os
-import uuid
-
-import psycopg
 import pytest
 
-from pipelines.config import ROOT, connect
-from pipelines.load import prepare
+from pipelines.config import connect
+from pipelines.load import load_prices, load_vehicles, vehicles
+from tests.helpers import DIESEL, PETROL, dbt, page, row, save, temporary_warehouse
 
 
 @pytest.fixture
-def warehouse(monkeypatch):
-    """Database tạm trên kho dữ liệu, có cùng schema và quyền như thật. Xóa sau mỗi test."""
-    host = os.environ.get("WAREHOUSE_HOST", "127.0.0.1")
-    port = os.environ.get("WAREHOUSE_PORT", "55433")
-    admin = f"host={host} port={port} user=warehouse password={os.environ['WAREHOUSE_PASSWORD']}"
-    name = f"test_{uuid.uuid4().hex[:8]}"
-    with psycopg.connect(f"{admin} dbname=warehouse", autocommit=True) as server:
-        server.execute(f"CREATE DATABASE {name}")
-        try:
-            with psycopg.connect(f"{admin} dbname={name}", autocommit=True) as conn:
-                conn.execute((ROOT / "warehouse/init/2_schemas.sql").read_text("utf-8"))
-            monkeypatch.setenv("WAREHOUSE_DB", name)
-            with connect("raw_writer") as conn:
-                prepare(conn)
-            yield name
-        finally:
-            server.execute(f"DROP DATABASE {name} WITH (FORCE)")
+def warehouse():
+    with temporary_warehouse():
+        yield
+
+
+@pytest.fixture(scope="session")
+def mart(tmp_path_factory):
+    """Kho đã chạy dbt, chỉ để đọc nên các test dùng chung một cái."""
+    folder = tmp_path_factory.mktemp("mart")
+    html = page(PETROL, row("Xăng E10 RON 95-III", "18.630", "19.000"), DIESEL)
+    cars = vehicles()
+    with temporary_warehouse():
+        with connect() as conn:
+            brands = ["Honda", "Hyundai", "Peugeot", "Rolls-Royce"]
+            load_vehicles(conn, cars[cars["brand"].isin(brands)])
+            load_prices(conn, [save(folder, "2026-12-28/060000.html", html)], folder)
+        result = dbt(folder, "build")
+        assert result.returncode == 0, result.stdout
+        with connect("mart_reader") as conn:
+            yield conn

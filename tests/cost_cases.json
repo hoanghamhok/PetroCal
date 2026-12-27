@@ -1,0 +1,157 @@
+[
+  {
+    "name": "xe máy, mặc định",
+    "input": {
+      "kind": "bike",
+      "price": 17800,
+      "base": 1.82,
+      "km": 100
+    },
+    "expected": {
+      "km": 100,
+      "rate": 1.82,
+      "liters": 1.82,
+      "total": 32395.999999999996
+    }
+  },
+  {
+    "name": "xe máy khứ hồi trong nội đô ùn tắc",
+    "input": {
+      "kind": "bike",
+      "price": 17800,
+      "base": 1.99,
+      "km": 12.5,
+      "round_trip": true,
+      "road": "Nội đô",
+      "traffic": "Ùn tắc"
+    },
+    "expected": {
+      "km": 25,
+      "rate": 2.3283,
+      "liters": 0.582075,
+      "total": 10360.935
+    }
+  },
+  {
+    "name": "xe máy chở hai người lên đèo",
+    "input": {
+      "kind": "bike",
+      "price": 19040,
+      "base": 2.1,
+      "km": 140,
+      "people": 2,
+      "load_kg": 15,
+      "road": "Đèo núi"
+    },
+    "expected": {
+      "km": 140,
+      "rate": 2.58216,
+      "liters": 3.615024,
+      "total": 68830.05696
+    }
+  },
+  {
+    "name": "xe máy đường thoáng",
+    "input": {
+      "kind": "bike",
+      "price": 17800,
+      "base": 1.7,
+      "km": 300,
+      "traffic": "Thông thoáng",
+      "road": "Quốc lộ"
+    },
+    "expected": {
+      "km": 300,
+      "rate": 1.649,
+      "liters": 4.947,
+      "total": 88056.59999999999
+    }
+  },
+  {
+    "name": "ô tô, mặc định",
+    "input": {
+      "kind": "car",
+      "price": 18631,
+      "base": 5.8,
+      "km": 100
+    },
+    "expected": {
+      "km": 100,
+      "rate": 5.8,
+      "liters": 5.8,
+      "total": 108059.79999999999
+    }
+  },
+  {
+    "name": "ô tô bật điều hòa, đông xe",
+    "input": {
+      "kind": "car",
+      "price": 18631,
+      "base": 7.6,
+      "km": 42,
+      "traffic": "Đông xe",
+      "road": "Nội đô",
+      "air_con": true
+    },
+    "expected": {
+      "km": 42,
+      "rate": 8.8616,
+      "liters": 3.7218719999999994,
+      "total": 69342.19723199999
+    }
+  },
+  {
+    "name": "ô tô chở đủ năm người và hành lý, khứ hồi",
+    "input": {
+      "kind": "car",
+      "price": 22350,
+      "base": 6.4,
+      "km": 310,
+      "round_trip": true,
+      "people": 5,
+      "load_kg": 60,
+      "road": "Cao tốc",
+      "air_con": true
+    },
+    "expected": {
+      "km": 620,
+      "rate": 7.394560000000001,
+      "liters": 45.846272000000006,
+      "total": 1024664.1792000001
+    }
+  },
+  {
+    "name": "tải quá nhiều thì mức tăng dừng ở 25%",
+    "input": {
+      "kind": "car",
+      "price": 22350,
+      "base": 9,
+      "km": 50,
+      "people": 16,
+      "load_kg": 900
+    },
+    "expected": {
+      "km": 50,
+      "rate": 11.25,
+      "liters": 5.625,
+      "total": 125718.75
+    }
+  },
+  {
+    "name": "điều hòa không áp dụng cho xe máy",
+    "input": {
+      "kind": "bike",
+      "price": 17800,
+      "base": 2,
+      "km": 30,
+      "air_con": true,
+      "traffic": "Ùn tắc nghiêm trọng"
+    },
+    "expected": {
+      "km": 30,
+      "rate": 2.58,
+      "liters": 0.774,
+      "total": 13777.2
+    }
+  }
+]

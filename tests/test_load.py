@@ -4,14 +4,7 @@ import pytest
 from pipelines.config import connect
 from pipelines.load import load_prices, load_vehicles, vehicles
 from pipelines.parse import ParseError
-from tests.test_parse import DIESEL, PETROL, page
-
-
-def save(raw, name, html):
-    path = raw / "webgia" / name
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(html, "utf-8")
-    return path
+from tests.helpers import DIESEL, PETROL, page, save
 
 
 def count(conn, table):

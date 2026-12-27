@@ -1,0 +1,4 @@
+-r ../pipelines/requirements.txt
+fastapi==0.169.0
+httpx==0.29.0
+uvicorn==0.58.0

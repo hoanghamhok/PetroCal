@@ -3,22 +3,9 @@ from datetime import date
 import pytest
 
 from pipelines.parse import ParseError, parse
+from tests.helpers import DIESEL, PETROL, page, row
 
 TODAY = date(2026, 12, 28)
-
-
-def row(name, zone1="17.900", zone2="18.250", day="24/12/2026"):
-    cells = (name, zone1, "▲ 560", zone2, "▲ 570", day)
-    return "<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>"
-
-
-def page(*rows):
-    header = "<tr><th>Mặt hàng</th><th>Vùng 1</th><th>Vùng 2</th><th>Hiệu lực từ</th></tr>"
-    return f"<h1>Giá xăng</h1><table>{header}{''.join(rows)}</table>"
-
-
-PETROL = row("Xăng E5 RON 92-II")
-DIESEL = row("Dầu diesel 0,05S-II", "22.350", "22.790")
 
 
 def test_reads_both_zones():

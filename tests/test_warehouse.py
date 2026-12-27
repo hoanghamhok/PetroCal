@@ -1,26 +1,13 @@
 """Chạy dbt thật trên database tạm: từ bảng raw tới marts."""
 
-import os
-import subprocess
-import sys
 from datetime import date
-from pathlib import Path
 
 import psycopg
 import pytest
 
-from pipelines.config import ROOT, connect
+from pipelines.config import connect
 from pipelines.load import load_prices, load_vehicles, vehicles
-from tests.test_load import save
-from tests.test_parse import page, row
-
-
-def dbt(tmp_path: Path, *args: str) -> subprocess.CompletedProcess:
-    command = [str(Path(sys.executable).with_name("dbt")), "--no-use-colors", *args]
-    folders = {"DBT_PROJECT_DIR": ROOT / "warehouse", "DBT_PROFILES_DIR": ROOT / "warehouse"}
-    folders |= {"DBT_TARGET_PATH": tmp_path / "target", "DBT_LOG_PATH": tmp_path / "logs"}
-    env = os.environ | {key: str(path) for key, path in folders.items()}
-    return subprocess.run(command, env=env, capture_output=True, text=True, encoding="utf-8")
+from tests.helpers import dbt, page, row, save
 
 
 def period(day, petrol, diesel="22.350"):
