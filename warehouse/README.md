@@ -51,3 +51,22 @@ Mở [Airflow](http://localhost:8080) rồi bật DAG `fuel_prices`. `fuel_price
 | `mart_reader` | Chỉ đọc `marts` và `rag`. API dùng role này |
 
 Quyền được tạo trong [init](init) khi khởi tạo database, và có test kiểm tra từng role không làm được việc của role khác.
+
+## Index có tác dụng đến đâu
+
+[tuning.py](tuning.py) nạp 4,1 triệu chuyến taxi của tháng 10/2026 rồi đo bằng `EXPLAIN (ANALYZE, BUFFERS)`, mỗi câu 5 lần, lấy trung vị:
+
+| Truy vấn | Trước | Sau khi thêm index | Trang 8 KB phải đọc |
+|---|---|---|---|
+| Một khu vực trong một ngày | 65 ms | **1 ms** | 34.288 → 847 |
+| Thời gian trung vị của một tuyến | 94 ms | **5 ms**, chỉ đọc index | 32.854 → 115 |
+| `date(pickup_at) = '2026-10-15'` | 85 ms | 84 ms, **không dùng index** | 34.234 → 34.234 |
+| Cùng điều kiện, viết thành khoảng thời gian | | **7 ms** | 286 |
+| `passengers = 1` | 134 ms | 139 ms, **không dùng index** | 34.234 → 34.234 |
+
+Hai trường hợp PostgreSQL bỏ qua index:
+
+- **Cột nằm trong hàm.** Index lưu `pickup_at`, không lưu `date(pickup_at)`. Viết lại thành khoảng `>=` và `<` thì dùng được.
+- **Điều kiện lấy phần lớn bảng.** Đọc cả bảng theo thứ tự rẻ hơn nhảy qua lại giữa index và bảng.
+
+Đổi lại, mỗi index làm ghi chậm hơn và chiếm thêm đĩa, nên các index này chỉ tạo khi chạy phép đo.

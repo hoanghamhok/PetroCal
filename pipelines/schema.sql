@@ -25,3 +25,15 @@ CREATE TABLE IF NOT EXISTS raw.vehicle (
   source   text NOT NULL,
   checked  date NOT NULL
 );
+
+-- Một tháng chuyến taxi, dùng để đo hiệu quả của index (warehouse/tuning.py).
+CREATE TABLE IF NOT EXISTS raw.trip (
+  pickup_at      timestamp NOT NULL,
+  dropoff_at     timestamp NOT NULL,
+  pickup_zone    int NOT NULL,
+  dropoff_zone   int NOT NULL,
+  passengers     int,
+  distance_miles real NOT NULL,
+  total_amount   real NOT NULL,
+  minutes        real NOT NULL
+);

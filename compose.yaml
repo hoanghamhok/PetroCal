@@ -14,6 +14,9 @@ services:
       retries: 10
   warehouse:
     image: pgvector/pgvector:pg18
+    # Thiếu dòng này, một lần kiểm tra sức khỏe quá giờ sẽ làm PostgreSQL tưởng tiến trình con của
+    # mình bị hỏng và khởi động lại cả database giữa chừng.
+    init: true
     environment:
       POSTGRES_USER: warehouse
       # Optional here so the app database still starts without it.
@@ -68,6 +71,25 @@ services:
       interval: 10s
       start_period: 180s
       retries: 10
+
+  # Chạy từng job rồi thoát: docker compose run --rm spark spark/batch.py
+  spark:
+    profiles: ["spark"]
+    build:
+      context: .
+      dockerfile: spark/Dockerfile
+    image: petrocal-spark
+    # Để ghi được vào ./data trên cả Windows lẫn Linux.
+    user: root
+    entrypoint: ["/opt/spark/bin/spark-submit", "--master", "local[4]", "--driver-memory", "3g"]
+    environment:
+      WAREHOUSE_HOST: warehouse
+      WAREHOUSE_PORT: "5432"
+      RAW_WRITER_PASSWORD: ${RAW_WRITER_PASSWORD:-}
+    volumes:
+      - ./pipelines:/opt/petrocal/pipelines:ro
+      - ./spark:/opt/petrocal/spark:ro
+      - ./data:/opt/petrocal/data
 
 volumes:
   petrodata:
