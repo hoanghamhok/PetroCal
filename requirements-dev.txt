@@ -1,0 +1,5 @@
+# Mọi thư viện để phát triển và chạy test trên máy.
+-r pipelines/requirements.txt
+-r warehouse/requirements.txt
+pytest==9.2.0
+ruff==0.17.8

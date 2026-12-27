@@ -17,3 +17,8 @@ next-env.d.ts
 /data/
 __pycache__/
 .pytest_cache/
+
+# dbt
+/warehouse/target/
+/warehouse/logs/
+/warehouse/.user.yml

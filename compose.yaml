@@ -19,13 +19,21 @@ services:
       # Optional here so the app database still starts without it.
       POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:-}
       POSTGRES_DB: warehouse
+      RAW_WRITER_PASSWORD: ${RAW_WRITER_PASSWORD:-}
+      DBT_RUNNER_PASSWORD: ${DBT_RUNNER_PASSWORD:-}
+      MART_READER_PASSWORD: ${MART_READER_PASSWORD:-}
     ports: ["127.0.0.1:55433:5432"]
-    volumes: ["warehousedata:/var/lib/postgresql"]
+    volumes:
+      - warehousedata:/var/lib/postgresql
+      - ./warehouse/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U warehouse"]
+      test: ["CMD-SHELL", "pg_isready -U warehouse -h 127.0.0.1"]
       interval: 5s
       timeout: 3s
       retries: 10
+      # Lần đầu phải tạo database, ổ đĩa chậm có thể mất vài phút.
+      start_period: 180s
+
 volumes:
   petrodata:
   warehousedata:
