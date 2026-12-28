@@ -66,25 +66,40 @@ async function html(url: string) {
   if (!res.ok) throw Error("HTTP " + res.status);
   return res.text();
 }
+// Compare the latest announcement, even if the homepage order changes.
+export function announcement(home: string, day: string, now = Date.now()) {
+  const $ = load(home);
+  const announcements = $('a[href*="petrolimex-dieu-chinh-gia-xang-dau-tu-"]')
+    .toArray()
+    .flatMap((el) => {
+      const url = new URL($(el).attr("href")!, plx);
+      if (url.origin !== new URL(plx).origin) return [];
+      const parts = url.pathname.match(
+        /\/petrolimex-dieu-chinh-gia-xang-dau-tu-(\d{1,2})-gio-(\d{1,2})-phut-ngay-(\d{1,2})-(\d{1,2})-(\d{4})\.html$/,
+      );
+      if (!parts) return [];
+      const [h, m, d, mo, y] = parts.slice(1).map((v) => v.padStart(2, "0"));
+      const date = y + "-" + mo + "-" + d;
+      const time = Date.parse(date + "T" + h + ":" + m + ":00+07:00");
+      if (!Number.isFinite(time) || Number(h) > 23) return [];
+      return [{ date, time, url: url.href }];
+    })
+    .sort((a, b) => b.time - a.time);
+  const latest = announcements[0];
+  if (!latest || latest.date !== day)
+    throw Error("Kỳ giá chưa khớp thông cáo Petrolimex");
+  if (latest.time > now) throw Error("Kỳ giá chưa có hiệu lực");
+  return latest.url;
+}
 async function pull(): Promise<Board> {
   const [raw, home] = await Promise.all([html(source), html(plx)]);
   const { day, rates } = parsePrices(raw);
-  const $ = load(home);
-  const href = $('a[href*="petrolimex-dieu-chinh-gia-xang-dau-tu-"]')
-    .first()
-    .attr("href");
-  const official = href ? new URL(href, plx) : null;
-  if (
-    !official ||
-    official.origin !== new URL(plx).origin ||
-    !official.pathname.includes(day.split("-").reverse().join("-"))
-  )
-    throw Error("Kỳ giá chưa khớp thông cáo Petrolimex");
-  const data = { day, rates, source, official: official.toString() };
+  const data = { day, rates, source, official: announcement(home, day) };
   const latest = await db.pricePeriod
     .findFirst({ orderBy: { day: "desc" } })
     .catch(() => null);
-  if (latest && latest.day > day) throw Error("Kỳ giá cũ");
+  if ((recent && recent.day > day) || (latest && latest.day > day))
+    throw Error("Kỳ giá cũ");
   const saved = await db.pricePeriod
     .upsert({
       where: { day },
@@ -114,6 +129,11 @@ export async function prices(force = false): Promise<Board> {
       const last = await db.pricePeriod
         .findFirst({ orderBy: { day: "desc" } })
         .catch(() => null);
+      if (recent?.day && (!last || recent.day > last.day))
+        return {
+          ...recent,
+          warning: "Chưa đồng bộ được. Giá trong bộ nhớ có thể đã cũ.",
+        };
       if (last)
         return {
           ...last,
