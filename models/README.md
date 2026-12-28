@@ -17,13 +17,30 @@ Mục tiêu của mô hình là mức **kết hợp trong danh mục** (L/100 km
 
 ## Huấn luyện và đánh giá
 
-Mỗi loại xe có một mô hình. Thành phần thứ nhất là hồi quy tuyến tính trên log dung tích và log mức tiêu hao. Mỗi họ có tổng trọng số ban đầu bằng nhau. Dùng 25 vòng bình phương tối thiểu có trọng số, giảm ảnh hưởng của phần dư log lớn hơn 0,15. Thành phần thứ hai lấy trung vị của tối đa 5 họ xe gần dung tích nhất, bao gồm mọi họ đồng hạng ở ngưỡng thứ 5, trong khoảng ±20%. Mỗi họ có một phiếu.
+Mỗi loại xe có một mô hình. Thành phần thứ nhất là hồi quy tuyến tính trên log dung tích và log mức tiêu hao. Mỗi họ có tổng trọng số ban đầu bằng nhau. Dùng 25 vòng bình phương tối thiểu có trọng số, giảm ảnh hưởng của phần dư log lớn hơn 0,15. Thành phần thứ hai lấy trung vị của 5, 11 hoặc 21 họ xe gần dung tích nhất, bao gồm mọi họ đồng hạng ở ngưỡng cuối, trong khoảng ±20%. Mỗi họ có một phiếu.
 
-Kiểm thử chéo 5 phần theo họ xe. Những mẫu cùng họ luôn nằm cùng phần. Bên trong từng tập học, kiểm thử chéo 4 phần để chọn trọng số thành phần thứ hai trong 0%, 50%, 100% theo sai số tuyệt đối trung bình (MAE). Mỗi họ có trọng số ngang nhau. Khi xuất bản, chọn lại trọng số trên toàn bộ tập hợp lệ. Các hệ số ở tệp xuất có thể khác từng lần kiểm thử.
+Mức trộn từ hai thành phần có thể nhân thêm hệ số theo hãng. Với hãng có từ 4 họ trở lên, lấy trung vị phần dư log của các họ so với đường hồi quy, nhân với n/(n + 4) để hãng ít mẫu bị kéo về 0, trong đó n là số họ. Hãng có ít họ hơn thì không hiệu chỉnh.
+
+Kiểm thử chéo 5 phần theo họ xe. Những mẫu cùng họ luôn nằm cùng phần. Bên trong từng tập học, kiểm thử chéo 4 phần để chọn số họ lân cận, trọng số thành phần thứ hai trong 0%, 25%, 50%, 75%, 100% và có dùng hệ số hãng hay không, theo sai số tuyệt đối trung bình (MAE). Mỗi họ có trọng số ngang nhau. Khi xuất bản, chọn lại trên toàn bộ tập hợp lệ. Lựa chọn và hệ số ở tệp xuất có thể khác từng lần kiểm thử.
 
 Chỉ dự đoán trong miền dung tích có mẫu và có ít nhất 4 họ khác nhau trong ±20%. Một nhóm cần ít nhất 30 họ để huấn luyện, có dự đoán kiểm thử cho ít nhất 25 họ và ít nhất 50% điểm gộp, MAE thấp hơn trung vị chung của tập học. Đây là ngưỡng vận hành, chưa được kiểm chứng ngoài thực địa.
 
 Trong báo cáo, `coverage` là tỷ lệ **điểm gộp đủ đầu vào** nhận được dự đoán ngoài tập học. `mae`, `baseline`, `trendMAE` và `nearestMAE` so sánh cùng các điểm này. Trung vị chung lấy trên trung vị từng họ trong phần học. MAE được tính trong từng họ rồi lấy trung bình giữa các họ. `years2006to2018` tính riêng theo hàng dữ liệu có năm phiên bản 2006–2018 trong các họ kiểm thử, không bao gồm năm đăng ký hay công bố. Không có mẫu kiểm thử xe máy cũ trong nhóm này.
+
+### Hệ số hãng có ích không
+
+Bản hiện tại dùng hệ số hãng cho ô tô xăng, không dùng cho xe máy. Bảng dưới so bản trước đó với bản hiện tại, có thêm hệ số hãng, 11 và 21 họ lân cận, trọng số 25% và 75%:
+
+| | Xe máy | Ô tô xăng |
+|---|---|---|
+| MAE (L/100 km) | 0,403 → 0,410 | 0,881 → 0,889 |
+| Phân vị 80% của sai số log | 0,215 → 0,215 | 0,184 → 0,169 |
+| MAE trên danh mục trước khi bổ sung | 0,329 → 0,330 | 0,823 → 0,816 |
+| Như trên, riêng đời 2006–2018 | không có mẫu | 1,042 → 1,022 |
+
+Hai bản gần như hòa. Chênh lệch MAE nhỏ hơn nhiều so với dao động giữa các họ xe, nên chưa thể nói là ước lượng chính xác hơn. Điểm lợi là khoảng tham khảo của ô tô hẹp hơn. Mức 11 và 21 họ lân cận chưa lần nào được chọn.
+
+### Khoảng tham khảo và nguồn sai số
 
 Khoảng tham khảo lấy giá trị trung tâm nhân và chia cho exp(phân vị 80% của sai số log tuyệt đối ngoài tập học trên các điểm gộp). Kết quả chi phí và tầm đi cũng dùng hệ số này. Đây là mô tả sai số đã quan sát, không phải khoảng bảo đảm cho xe cụ thể. Chưa lượng hóa sai số từ điều kiện giao thông, giá, quãng đường và tình trạng kỹ thuật.
 

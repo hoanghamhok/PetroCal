@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Vehicle } from "@prisma/client";
 import { Droplets, Gauge } from "lucide-react";
-import { fmt, title } from "@/lib/calc";
+import { fmt, normalize, title } from "@/lib/calc";
 import { benchmark, hybrid } from "@/lib/engine";
 import models from "@/models/engine.json";
 import { loadHistory, logKey, measuredRate, type FillUp } from "@/lib/fill-ups";
@@ -24,7 +24,7 @@ function EngineReference({ vehicle, selectedCc, apply }: Props) {
   const model = bike ? models.bike : models.car;
   const [input, setInput] = useState(String(selectedCc ?? vehicle.cc ?? ""));
   const cc = Number(input.replace(",", "."));
-  const result = benchmark(model, cc);
+  const result = benchmark(model, cc, normalize(vehicle.brand));
   return (
     <div className="stack">
       <p className="note">
@@ -55,7 +55,10 @@ function EngineReference({ vehicle, selectedCc, apply }: Props) {
           </div>
           <p className="note">
             {result.support} nhóm xe trong phạm vi ±20% dung tích. Ước tính từ
-            mức công bố, chưa tính hao mòn.
+            mức công bố, chưa tính hao mòn.{" "}
+            {model.useBrand &&
+              result.effect !== 0 &&
+              "Có hiệu chỉnh theo dữ liệu hãng " + vehicle.brand + "."}
           </p>
           {(bike || (vehicle.year && vehicle.year < 2006)) && (
             <p className="warning">

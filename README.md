@@ -72,7 +72,7 @@ Dừng cụm này bằng `pg_ctl.exe -D .pg stop` từ cùng thư mục với đ
 
 ## Ước lượng và đo mức tiêu hao
 
-Chọn xe rồi bấm **Đo tiêu hao thực tế** hoặc **Đo hoặc ước lượng tiêu hao** dưới ô L/100 km. Với xe xăng thiếu thông số, có thể chọn **Theo dung tích**, nhập cc rồi xem khoảng tham khảo trước khi áp dụng. Không tự điền dung tích từ tên phiên bản hoặc năm đăng ký. Nếu không có đủ mẫu gần dung tích đã nhập, hãy đo thực tế hoặc nhập tay.
+Chọn xe rồi bấm **Đo tiêu hao thực tế** hoặc **Đo hoặc ước lượng tiêu hao** dưới ô L/100 km. Với xe xăng thiếu thông số, có thể chọn **Theo dung tích**, nhập cc rồi xem khoảng tham khảo trước khi áp dụng. Với ô tô, mức này được hiệu chỉnh theo hãng nếu hãng có đủ mẫu. Không tự điền dung tích từ tên phiên bản hoặc năm đăng ký. Nếu không có đủ mẫu gần dung tích đã nhập, hãy đo thực tế hoặc nhập tay.
 
 - **Đo thực tế**. Nhập hai chỉ số công-tơ-mét khi đổ đầy bình và tổng số lít mua sau mốc đầu đến hết mốc cuối. Mức đo là 100 × tổng lít / tổng km của các quãng đã lưu. Khi chọn dùng mức này, mọi hệ số trở về 1 và các kịch bản giao thông được ẩn. Các lần đo phải theo thứ tự, không được chồng lấn. Hãy dùng cho những chuyến có điều kiện tương tự.
 - **Nhập tay**. Bỏ hệ số tình trạng xe để tránh cộng hao mòn hai lần. Các hệ số hành trình khác vẫn áp dụng. Chọn chế độ đo nếu cần bỏ toàn bộ hệ số.

@@ -184,7 +184,28 @@ function fit(points: Point[]): Curve {
   }
   if (!Number.isFinite(slope + intercept))
     throw Error("Degenerate displacement distribution");
+  // Estimate a multiplicative correction from independent families, not trims.
+  const offsets = new Map<string, number[]>();
+  for (const group of groups) {
+    const brand = group[0].family.split("/")[0];
+    const residual = median(
+      group.map((p) => Math.log(p.rate) - intercept - slope * Math.log(p.cc)),
+    );
+    if (!offsets.has(brand)) offsets.set(brand, []);
+    offsets.get(brand)!.push(residual);
+  }
+  const brandEffects = Object.fromEntries(
+    [...offsets]
+      .filter(([, xs]) => xs.length >= 4)
+      .map(([brand, xs]) => [
+        brand,
+        (median(xs) * xs.length) / (xs.length + 4),
+      ]),
+  );
   return {
+    neighbors: 5,
+    useBrand: false,
+    brandEffects,
     intercept,
     slope,
     engines: groups.map((g) => g.map((v) => v.cc)),
@@ -194,9 +215,17 @@ function fit(points: Point[]): Curve {
 }
 // Select the blend only within the training portion. Outer test families
 // contribute neither to the fitted rates nor to the choice of weight.
-function selectCurve(points: Point[]) {
-  const weights = [0, 0.5, 1];
-  const scores = weights.map(() => [] as number[]);
+function selectCurve(points: Point[], legacy = false) {
+  const candidates = (legacy ? [5] : [5, 11, 21]).flatMap((neighbors) =>
+    (legacy ? [false] : [false, true]).flatMap((useBrand) =>
+      (legacy ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((localWeight) => ({
+        neighbors,
+        useBrand,
+        localWeight,
+      })),
+    ),
+  );
+  const scores = candidates.map(() => [] as number[]);
   // Repeating an existing observation must not reshuffle the inner folds.
   const groups = families(points).sort((a, b) =>
     a[0].family < b[0].family ? -1 : a[0].family > b[0].family ? 1 : 0,
@@ -205,26 +234,36 @@ function selectCurve(points: Point[]) {
     const fitGroups = groups.filter((_, j) => j % 4 !== i);
     const curve = fit(fitGroups.flat());
     for (const group of groups.filter((_, j) => j % 4 === i)) {
-      const pairs = group.flatMap((p) => {
-        const result = estimateCurve(curve, p.cc);
-        return result ? [{ ...result, actual: p.rate }] : [];
-      });
-      if (pairs.length)
-        weights.forEach((w, j) => {
-          scores[j].push(
-            mean(
-              pairs.map((p) =>
-                Math.abs(p.trend * (1 - w) + p.local * w - p.actual),
-              ),
-            ),
-          );
+      const brand = group[0].family.split("/")[0];
+      for (const neighbors of unique(candidates.map((c) => c.neighbors))) {
+        const pairs = group.flatMap((p) => {
+          const result = estimateCurve({ ...curve, neighbors }, p.cc, brand);
+          return result ? [{ ...result, actual: p.rate }] : [];
         });
+        if (pairs.length)
+          candidates.forEach(
+            ({ neighbors: k, localWeight: w, useBrand }, j) => {
+              if (k === neighbors)
+                scores[j].push(
+                  mean(
+                    pairs.map((p) =>
+                      Math.abs(
+                        (p.trend * (1 - w) + p.local * w) *
+                          (useBrand ? Math.exp(p.effect) : 1) -
+                          p.actual,
+                      ),
+                    ),
+                  ),
+                );
+            },
+          );
+      }
     }
   }
   const losses = scores.map((s) => (s.length ? mean(s) : Infinity));
   return {
     ...fit(points),
-    localWeight: weights[losses.indexOf(Math.min(...losses))],
+    ...candidates[losses.indexOf(Math.min(...losses))],
   };
 }
 function train(rows: Row[], original: Row[]) {
@@ -271,12 +310,13 @@ function train(rows: Row[], original: Row[]) {
     const curve = selectCurve(train);
     const oldCurve = selectCurve(
       previous.filter((p) => !heldOut.has(p.family)),
+      true,
     );
     // Keep targets fixed even if new observations change a group's median.
     function compare(p: Point, target: typeof paired) {
       if (!heldOut.has(p.family)) return;
       const before = estimateCurve(oldCurve, p.cc);
-      const after = estimateCurve(curve, p.cc);
+      const after = estimateCurve(curve, p.cc, p.family.split("/")[0]);
       if (before && after)
         target.push({
           family: p.family,
@@ -294,7 +334,7 @@ function train(rows: Row[], original: Row[]) {
     );
     let accepted = 0;
     for (const p of test) {
-      const prediction = estimateCurve(curve, p.cc);
+      const prediction = estimateCurve(curve, p.cc, p.family.split("/")[0]);
       if (!prediction) continue;
       const predicted = prediction.rate;
       errors.push({
@@ -313,7 +353,7 @@ function train(rows: Row[], original: Row[]) {
     for (const p of rows.filter(
       (v) => heldOut.has(v.family) && v.year !== null && v.year <= 2018,
     )) {
-      const prediction = estimateCurve(curve, p.cc);
+      const prediction = estimateCurve(curve, p.cc, p.family.split("/")[0]);
       if (prediction)
         (p.year! < 2006 ? earlyErrors : ageErrors).push({
           family: p.family,
@@ -325,6 +365,8 @@ function train(rows: Row[], original: Row[]) {
       testFamilies: [...heldOut],
       points: test.length,
       accepted,
+      neighbors: curve.neighbors,
+      useBrand: curve.useBrand,
       localWeight: curve.localWeight,
     });
   }
@@ -378,6 +420,8 @@ function train(rows: Row[], original: Row[]) {
       ...result,
       trendMAE,
       nearestMAE,
+      neighbors: model?.neighbors,
+      useBrand: model?.useBrand,
       localWeight: model?.localWeight,
       logError80,
       comparison: comparison(paired),

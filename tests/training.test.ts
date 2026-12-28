@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { measuredRate } from "../lib/fill-ups";
 import { benchmark, hybrid } from "../lib/engine";
-import { calculate, defaults } from "../lib/calc";
+import { calculate, defaults, normalize } from "../lib/calc";
 import { buildIndex } from "../lib/catalogue";
 import models from "../models/engine.json";
 import evaluation from "../models/evaluation.json";
@@ -100,6 +100,29 @@ test("Mỗi dòng xe chỉ xuất hiện ở một tập kiểm thử. Mô hình
   assert.equal(benchmark(null, 1400), null);
   for (const version of ["HEV", "600hL", "e:HEV", "350e", "Hybrid", "PHEV"])
     assert.equal(hybrid({ model: "test", version }), true);
+});
+test("Hiệu chỉnh theo hãng chỉ áp dụng khi mô hình dùng và hãng đủ mẫu", async () => {
+  const m = { ...models.car, useBrand: true, brandEffects: { ford: 0.1 } };
+  const plain = benchmark(m, 1500)!;
+  const ford = benchmark(m, 1500, "ford")!;
+  const near = (a: number, b: number) => assert.ok(Math.abs(a / b - 1) < 1e-9);
+  near(ford.rate, plain.rate * Math.exp(0.1));
+  near(ford.high / ford.low, plain.high / plain.low);
+  // Tên thuộc tính có sẵn của object không được nhầm thành tên hãng.
+  for (const brand of ["", "toyota", "constructor"])
+    assert.equal(benchmark(m, 1500, brand)!.rate, plain.rate);
+  assert.equal(
+    benchmark({ ...m, useBrand: false }, 1500, "ford")!.rate,
+    plain.rate,
+  );
+  // Ứng dụng tra hệ số bằng normalize(tên hãng), nên khóa phải viết giống vậy.
+  const brands = new Set(
+    (await bundledVehicles()).map((v) => normalize(v.brand)),
+  );
+  for (const kind of ["bike", "car"] as const) {
+    const names = Object.keys(models[kind].brandEffects);
+    assert.ok(names.length > 0 && names.every((name) => brands.has(name)));
+  }
 });
 test("Đối soát tập huấn luyện và cô lập bản ghi năm 0", async () => {
   const data = await bundledVehicles();

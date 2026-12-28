@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { fmt } from "../lib/calc";
+import { benchmark } from "../lib/engine";
+import models from "../models/engine.json";
 test.use({
   isMobile: true,
   hasTouch: true,
@@ -20,6 +23,29 @@ test("Xe trước 2000 có sẵn dung tích và chỉ áp dụng khi người d�
   await expect(
     page.getByRole("button", { name: "Dùng mức tham khảo" }),
   ).toBeVisible();
+});
+test("Ô tô thiếu mức tiêu hao được ước lượng theo dung tích và hãng", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ô tô", exact: true }).tap();
+  await page.getByLabel("Dòng xe", { exact: true }).tap();
+  await page.getByLabel("Tìm kiếm xe").fill("ford focus titanium 2013");
+  await page
+    .locator(".vehicle-row")
+    .filter({ hasText: "Ford Focus" })
+    .first()
+    .tap();
+  await page.getByRole("button", { name: "Đo hoặc ước lượng tiêu hao" }).tap();
+  await page.getByRole("button", { name: "Theo dung tích" }).tap();
+  const input = page.getByLabel("Dung tích động cơ (cc)");
+  await expect(input).toHaveValue("1999");
+  await expect(page.locator(".rate-summary b")).toHaveText(
+    fmt(benchmark(models.car, 1999, "ford")!.rate) + " L/100 km",
+  );
+  await expect(page.getByText("theo dữ liệu hãng Ford")).toHaveCount(
+    models.car.useBrand ? 1 : 0,
+  );
 });
 test("Xe cũ có thể dùng mức tham khảo hoặc đo theo số km thực tế", async ({
   page,

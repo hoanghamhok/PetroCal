@@ -7,6 +7,9 @@ export interface Curve {
   engines: number[][];
   rates: number[][];
   localWeight: number;
+  neighbors: number;
+  brandEffects: Record<string, number>;
+  useBrand: boolean;
 }
 export interface EngineModel extends Curve {
   logError80: number;
@@ -20,7 +23,7 @@ export function hybrid(v: Pick<Vehicle, "model" | "version">) {
     v.model + " " + (v.version ?? ""),
   );
 }
-export function estimateCurve(curve: Curve, cc: number) {
+export function estimateCurve(curve: Curve, cc: number, brand = "") {
   if (!Number.isFinite(cc) || cc <= 0) return null;
   if (
     !curve.engines.some((g) => g.some((x) => x <= cc)) ||
@@ -32,7 +35,7 @@ export function estimateCurve(curve: Curve, cc: number) {
   ).length;
   if (support < 4) return null;
   const trend = Math.exp(curve.intercept + curve.slope * Math.log(cc));
-  // Each family casts one vote. Include all ties at the fifth neighbour.
+  // Each family casts one vote. Include all ties at the chosen cutoff.
   const near = curve.engines
     .map((sizes, i) => {
       const distances = sizes.map((x) => Math.abs(x - cc));
@@ -41,7 +44,10 @@ export function estimateCurve(curve: Curve, cc: number) {
       return { distance, rate: tied.reduce((a, b) => a + b, 0) / tied.length };
     })
     .sort((a, b) => a.distance - b.distance);
-  const limit = Math.min(cc * 0.2, near[4]?.distance ?? Infinity);
+  const limit = Math.min(
+    cc * 0.2,
+    near[curve.neighbors - 1]?.distance ?? Infinity,
+  );
   const votes = near
     .filter((n) => n.distance <= limit)
     .map((n) => n.rate)
@@ -50,18 +56,24 @@ export function estimateCurve(curve: Curve, cc: number) {
     (votes[Math.floor((votes.length - 1) / 2)] +
       votes[Math.floor(votes.length / 2)]) /
     2;
+  const effect = Object.hasOwn(curve.brandEffects, brand)
+    ? curve.brandEffects[brand]
+    : 0;
   return {
-    rate: trend * (1 - curve.localWeight) + local * curve.localWeight,
+    rate:
+      (trend * (1 - curve.localWeight) + local * curve.localWeight) *
+      (curve.useBrand ? Math.exp(effect) : 1),
+    effect,
     support,
     trend,
     local,
   };
 }
 
-export function benchmark(model: EngineModel | null, cc: number) {
+export function benchmark(model: EngineModel | null, cc: number, brand = "") {
   if (!model || model.mae >= model.baseline || model.testedFamilies < 25)
     return null;
-  const estimate = estimateCurve(model, cc);
+  const estimate = estimateCurve(model, cc, brand);
   if (!estimate) return null;
   const factor = Math.exp(model.logError80);
   return {
