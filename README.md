@@ -4,6 +4,10 @@
 
 Ứng dụng tiếng Việt để tính chi phí đi xe, suy ra số km từ ngân sách và chia tiền. Dùng Next.js App Router, TypeScript, Tailwind CSS, thành phần Button theo shadcn/ui, Radix Dialog, Lucide, React Hook Form, Zod, Prisma và PostgreSQL. Font Be Vietnam Pro được phục vụ cục bộ.
 
+<img src="docs/demo.webp" alt="Tính tiền xăng cho chuyến đi 300 km bằng Air Blade 2019, hỏi trợ lý đúng chuyến đó rồi hỏi chu kỳ đăng kiểm ô tô" width="820">
+
+Ảnh quay trên ứng dụng và trợ lý thật, đã cắt bớt thời gian chờ trả lời.
+
 ## Nền tảng dữ liệu và AI
 
 Phía sau ứng dụng là một hệ thống thu thập giá xăng dầu, dựng kho dữ liệu, xử lý dữ liệu lớn, trả lời câu hỏi bằng AI và dự đoán thời gian chuyến đi. Tất cả chạy trên một máy, không dùng dịch vụ trả phí.
